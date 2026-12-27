@@ -1,0 +1,68 @@
+.dropdown {
+  position: relative;
+  width: min(226px, 100%);
+}
+
+.label {
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding-inline: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.chevron {
+  flex: none;
+  transition: transform 0.2s;
+}
+
+.control[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.list {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  left: 0;
+  padding-block: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: 0 20px 69px rgb(0 0 0 / 7%);
+}
+
+.option {
+  padding: 10px 18px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.option[data-active="true"] {
+  background: var(--color-page);
+  /* Shows the active option when the system replaces the colors. */
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+.option[aria-selected="true"] {
+  color: var(--color-primary);
+  font-weight: 700;
+}

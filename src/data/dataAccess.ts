@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { NanniesFilter } from "./nanniesFilters.ts";
 
 export interface Review {
   reviewer: string;
@@ -27,14 +28,15 @@ export interface Nanny extends NannyRecord {
 
 /** A position in the sorted list. IDs order the nannies with equal values. */
 export interface NanniesCursor {
-  value: string;
+  /** The value that the filter orders by. */
+  value: string | number;
   id: string;
 }
 
 export interface NanniesPageQuery {
-  sort: "name-asc";
+  filter: NanniesFilter;
   limit: number;
-  /** The page starts after this position, or at the start of the list. */
+  /** The page starts after this position of the same filter, or at the start of the list. */
   after?: NanniesCursor;
 }
 

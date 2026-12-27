@@ -1,28 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Dropdown } from "../components/Dropdown.tsx";
 import { NannyCard } from "../components/NannyCard.tsx";
 import { useDataAccess, type NanniesPage as Page } from "../data/dataAccess.ts";
+import { nanniesFilters, type NanniesFilter } from "../data/nanniesFilters.ts";
 import styles from "./NanniesPage.module.css";
 
 const PAGE_SIZE = 3;
+const EMPTY_LIST: Page = { nannies: [] };
+
+const filterOptions = Object.entries(nanniesFilters).map(
+  ([value, { label }]) => ({ value: value as NanniesFilter, label }),
+);
 
 type Status = "loading" | "failed" | "loaded";
 
 export function NanniesPage() {
   const dataAccess = useDataAccess();
-  const [list, setList] = useState<Page>({ nannies: [] });
+  const [list, setList] = useState(EMPTY_LIST);
   const [status, setStatus] = useState<Status>("loading");
   // Every new request object, equal or not, sends a new database query.
-  const [request, setRequest] = useState({ previous: list });
+  const [request, setRequest] = useState<{
+    filter: NanniesFilter;
+    previous: Page;
+  }>({ filter: "name-asc", previous: EMPTY_LIST });
   const listRef = useRef<HTMLUListElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const { previous } = request;
+    const { filter, previous } = request;
     let isStale = false;
     dataAccess
       .getNanniesPage({
-        sort: "name-asc",
+        filter,
         limit: PAGE_SIZE,
         after: previous.nextCursor,
       })
@@ -60,12 +70,26 @@ export function NanniesPage() {
 
   function load() {
     setStatus("loading");
-    setRequest({ previous: list });
+    setRequest({ filter: request.filter, previous: list });
+  }
+
+  function changeFilter(filter: NanniesFilter) {
+    setList(EMPTY_LIST);
+    setStatus("loading");
+    setRequest({ filter, previous: EMPTY_LIST });
   }
 
   return (
     <main>
       <h1 className="visually-hidden">Nannies</h1>
+      <div className={styles.filters}>
+        <Dropdown
+          label="Filters"
+          options={filterOptions}
+          value={request.filter}
+          onChange={changeFilter}
+        />
+      </div>
       {status === "loading" && list.nannies.length === 0 && (
         <p className={styles.message} role="status">
           Loading nannies...
@@ -78,6 +102,11 @@ export function NanniesPage() {
             Try again
           </button>
         </div>
+      )}
+      {status === "loaded" && list.nannies.length === 0 && (
+        <p className={styles.message} role="status">
+          No nannies found
+        </p>
       )}
       {list.nannies.length > 0 && (
         <ul className={styles.list} ref={listRef}>
