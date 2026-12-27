@@ -1,4 +1,5 @@
-import type { DataAccess, NannyRecord } from "./dataAccess.ts";
+import type { DataAccess, NanniesCursor, NannyRecord } from "./dataAccess.ts";
+import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
 
 export function createInMemoryDataAccess(
@@ -10,23 +11,32 @@ export function createInMemoryDataAccess(
   }));
 
   return {
-    async getNanniesPage({ limit, after }) {
-      const sorted = nannies.toSorted(
-        (a, b) => compare(a.name, b.name) || compare(a.id, b.id),
-      );
-      const remaining = after
-        ? sorted.filter(
-            (nanny) =>
-              (compare(nanny.name, after.value) ||
-                compare(nanny.id, after.id)) > 0,
-          )
-        : sorted;
-      return toNanniesPage(remaining.slice(0, limit + 1), limit);
+    async getNanniesPage(query) {
+      const { limit, after } = query;
+      const { orderBy, descending, above, below } =
+        nanniesFilters[query.filter];
+      const direction = descending ? -1 : 1;
+      const found = nannies
+        .map((nanny) => ({ nanny, value: nanny[orderBy], id: nanny.id }))
+        .filter(
+          (position) =>
+            (above === undefined || compare(position.value, above) > 0) &&
+            (below === undefined || compare(position.value, below) < 0) &&
+            (!after || direction * comparePositions(position, after) > 0),
+        )
+        .sort((a, b) => direction * comparePositions(a, b))
+        .slice(0, limit + 1)
+        .map(({ nanny }) => nanny);
+      return toNanniesPage(found, query);
     },
   };
 }
 
-function compare(a: string, b: string) {
+function comparePositions(a: NanniesCursor, b: NanniesCursor) {
+  return compare(a.value, b.value) || compare(a.id, b.id);
+}
+
+function compare(a: string | number, b: string | number) {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }

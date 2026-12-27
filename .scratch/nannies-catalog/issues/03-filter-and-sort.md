@@ -4,19 +4,19 @@
 
 **Blocked by:** nannies-catalog/02
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/nannies-catalog/spec.md`
 
-- [ ] Options: A to Z (default), Z to A, Less than 10$, Greater than 10$, Popular, Not popular, Show all
-- [ ] Each option gives the result and order from the spec table
-- [ ] The database does the sorting and price filtering
-- [ ] "Load more" works for every option without missing or repeated nannies, including equal ratings and prices
-- [ ] A change of option shows the first three results again
-- [ ] A late response for an earlier option does not change the list
-- [ ] An empty result shows "No nannies found" and no "Load more"
-- [ ] The dropdown works with the keyboard and announces its state
-- [ ] Tests cover each option, reset, empty result and a late response
+- [x] Options: A to Z (default), Z to A, Less than 10$, Greater than 10$, Popular, Not popular, Show all
+- [x] Each option gives the result and order from the spec table
+- [x] The database does the sorting and price filtering
+- [x] "Load more" works for every option without missing or repeated nannies, including equal ratings and prices
+- [x] A change of option shows the first three results again
+- [x] A late response for an earlier option does not change the list
+- [x] An empty result shows "No nannies found" and no "Load more"
+- [x] The dropdown works with the keyboard and announces its state
+- [x] Tests cover each option, reset, empty result and a late response
 
 ## Verify
 

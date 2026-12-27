@@ -1,17 +1,24 @@
 import { initializeApp } from "firebase/app";
 import {
+  endBefore,
   get,
   getDatabase,
   goOnline,
   limitToFirst,
+  limitToLast,
   orderByChild,
+  orderByKey,
   query,
   ref,
   startAfter,
   type Database,
+  type QueryConstraint,
 } from "firebase/database";
-import type { DataAccess, Nanny } from "./dataAccess.ts";
+import type { DataAccess, NanniesPageQuery, Nanny } from "./dataAccess.ts";
+import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
+
+type Bound = [value: string | number, key?: string];
 
 export interface FirebaseSettings {
   apiKey: string | undefined;
@@ -37,25 +44,45 @@ export function createFirebaseDataAccess(
   }
 
   return {
-    async getNanniesPage({ limit, after }) {
+    async getNanniesPage(pageQuery) {
       const snapshot = await rejectAfter(
         timeoutMs,
-        get(
-          query(
-            ref(connect(), "nannies"),
-            orderByChild("name"),
-            ...(after ? [startAfter(after.value, after.id)] : []),
-            limitToFirst(limit + 1),
-          ),
-        ),
+        get(query(ref(connect(), "nannies"), ...toConstraints(pageQuery))),
       );
       const nannies: Nanny[] = [];
       snapshot.forEach((child) => {
         nannies.push({ id: child.key, ...child.val() });
       });
-      return toNanniesPage(nannies, limit);
+      if (nanniesFilters[pageQuery.filter].descending) nannies.reverse();
+      return toNanniesPage(nannies, pageQuery);
     },
   };
+}
+
+// The database sorts only in ascending order, so a descending page is read
+// from the end of the range. The cursor replaces the price limit on its side,
+// because a query accepts one start and one end.
+function toConstraints({ filter, limit, after }: NanniesPageQuery) {
+  const { orderBy, descending, above, below } = nanniesFilters[filter];
+  let start: Bound | undefined = above === undefined ? undefined : [above];
+  let end: Bound | undefined = below === undefined ? undefined : [below];
+  if (after) {
+    // An order by key accepts the key alone.
+    const cursor: Bound =
+      orderBy === "id" ? [after.id] : [after.value, after.id];
+    if (descending) end = cursor;
+    else start = cursor;
+  }
+
+  const constraints: QueryConstraint[] = [
+    orderBy === "id" ? orderByKey() : orderByChild(orderBy),
+  ];
+  if (start) constraints.push(startAfter(...start));
+  if (end) constraints.push(endBefore(...end));
+  constraints.push(
+    descending ? limitToLast(limit + 1) : limitToFirst(limit + 1),
+  );
+  return constraints;
 }
 
 // The SDK queues requests without a time limit while there is no connection.
