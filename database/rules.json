@@ -13,13 +13,13 @@
           ".validate": "newData.isString() && newData.val().length > 0 && !newData.val().contains('/') && root.child('nannies').child(newData.val()).exists()"
         },
         "address": {
-          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 200 && newData.val().matches(/^\\S/) && newData.val().matches(/\\S$/)"
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 200 && newData.val().matches(/^[^ ]/) && newData.val().matches(/[^ ]$/)"
         },
         "phone": {
           ".validate": "newData.isString() && newData.val().matches(/^\\+380[0-9]{9}$/)"
         },
         "childAge": {
-          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30 && newData.val().matches(/^\\S/) && newData.val().matches(/\\S$/)"
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30 && newData.val().matches(/^[^ ]/) && newData.val().matches(/[^ ]$/)"
         },
         "meetingTime": {
           ".validate": "newData.isString() && newData.val().matches(/^((0[89]|1[0-9]):[03]0|20:00)$/)"
@@ -28,10 +28,10 @@
           ".validate": "newData.isString() && newData.val().length <= 254 && newData.val().matches(/^[^@ ]+@[^@ ]+[.][^@ ]+$/)"
         },
         "parentName": {
-          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 50 && newData.val().matches(/^\\S/) && newData.val().matches(/\\S$/)"
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 50 && newData.val().matches(/^[^ ]/) && newData.val().matches(/[^ ]$/)"
         },
         "comment": {
-          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000 && newData.val().matches(/^\\S/) && newData.val().matches(/\\S$/)"
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000 && newData.val().matches(/^[^ ]/) && newData.val().matches(/[^ ]$/)"
         },
         "createdAt": {
           ".validate": "newData.val() === now"
