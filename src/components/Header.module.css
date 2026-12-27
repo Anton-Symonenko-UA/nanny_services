@@ -155,6 +155,29 @@
   display: none;
 }
 
+/* Three links and the account leave little room for the user name. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .desktop:has(.account) {
+    gap: 20px;
+  }
+
+  .desktop:has(.account) .links {
+    gap: var(--space-sm);
+  }
+
+  .account {
+    gap: 12px;
+  }
+
+  .user {
+    gap: var(--space-xs);
+  }
+
+  .account .logIn {
+    padding-inline: var(--space-sm);
+  }
+}
+
 @media (max-width: 767px) {
   .desktop {
     display: none;

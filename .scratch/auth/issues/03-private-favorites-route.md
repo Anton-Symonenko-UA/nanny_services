@@ -4,16 +4,16 @@
 
 **Blocked by:** auth/02
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/auth/spec.md`
 
-- [ ] The Favorites link is visible only to a logged-in user
-- [ ] A guest who opens Favorites is redirected to Home
-- [ ] A logged-in user who refreshes Favorites stays there
-- [ ] While the user state is unknown, there is no redirect
-- [ ] Logging out on Favorites leads to Home
-- [ ] Tests cover the unknown, guest and logged-in states, and logout
+- [x] The Favorites link is visible only to a logged-in user
+- [x] A guest who opens Favorites is redirected to Home
+- [x] A logged-in user who refreshes Favorites stays there
+- [x] While the user state is unknown, there is no redirect
+- [x] Logging out on Favorites leads to Home
+- [x] Tests cover the unknown, guest and logged-in states, and logout
 
 ## Verify
 
