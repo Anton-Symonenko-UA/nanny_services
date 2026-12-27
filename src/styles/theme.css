@@ -11,6 +11,7 @@
   --color-separator: rgb(17 16 28 / 20%);
   --color-star: #ffc531;
   --color-green: #38cd3e;
+  --color-shadow: rgb(0 0 0 / 7%);
   --color-focus: var(--color-primary);
 
   --font-family:
