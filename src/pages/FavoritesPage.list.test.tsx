@@ -9,8 +9,17 @@ import {
   createDataAccessWithUser,
 } from "../test/account.ts";
 import { header } from "../test/header.ts";
-import { findHeart, heartState, holdWrites } from "../test/heart.ts";
-import { cardNames, findCardNames } from "../test/nanniesPage.ts";
+import {
+  findHeart,
+  heartState,
+  holdWrites,
+  removeFromKeyboard,
+} from "../test/heart.ts";
+import {
+  cardNames,
+  expectFocusOnCard,
+  findCardNames,
+} from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 const EMPTY = /^You have no favorites yet/;
@@ -249,15 +258,6 @@ test("moves the focus to the next card, the last card, and then the empty list",
     "/favorites",
     await createDataAccessWithFavorites("nanny-01", "nanny-15", "nanny-25"),
   );
-  async function removeFromKeyboard(name: string) {
-    (await findHeart(name)).focus();
-    await userEvent.keyboard("{Enter}");
-  }
-  function expectFocusOnCard(name: string) {
-    const card = screen.getByRole("article", { name });
-    expect(document.activeElement).toBe(card.parentElement);
-  }
-
   await removeFromKeyboard("Anastasiia Zinchenko");
   expectFocusOnCard("Anna Shevchenko");
   await removeFromKeyboard("Anna Shevchenko");

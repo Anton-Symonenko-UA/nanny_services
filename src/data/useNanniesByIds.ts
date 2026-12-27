@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDataAccess, type Nanny } from "./dataAccess.ts";
+import type { LoadStatus } from "./loadStatus.ts";
 
 /** Loads only the nannies that it has not loaded before. */
 export function useNanniesByIds(nannyIds: ReadonlySet<string>) {
@@ -47,7 +48,7 @@ export function useNanniesByIds(nannyIds: ReadonlySet<string>) {
     };
   }, [dataAccess, missingIds, request]);
 
-  let status: "loading" | "failed" | "loaded" = "loaded";
+  let status: LoadStatus = "loaded";
   if (missingIds) status = failedRequest === request ? "failed" : "loading";
 
   return {

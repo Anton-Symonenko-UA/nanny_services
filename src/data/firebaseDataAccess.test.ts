@@ -1,9 +1,16 @@
 import { cleanup, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { deleteApp, getApps } from "firebase/app";
+import { toast } from "react-hot-toast";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  createDataAccessWithFavorites,
+  createDataAccessWithUser,
+} from "../test/account.ts";
 import { header } from "../test/header.ts";
+import { findHeart, heartState } from "../test/heart.ts";
 import { fillAndSubmitLogIn, openLogIn } from "../test/login.ts";
+import { anna } from "../test/nanniesPage.ts";
 import { fillAndSubmit, openRegistration } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
 import { createFirebaseDataAccess } from "./firebaseDataAccess.ts";
@@ -24,6 +31,8 @@ beforeEach(() => {
 afterEach(async () => {
   await Promise.all(getApps().map(deleteApp));
   vi.restoreAllMocks();
+  // Toasts live outside of React.
+  toast.remove();
 });
 
 test("Nannies shows an error when the settings are missing", async () => {
@@ -50,41 +59,71 @@ test("Nannies shows an error when the database does not answer in time", async (
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 });
 
-test.each([
+const brokenDatabases = [
   ["the settings are missing", undefined],
   ["the database does not answer in time", "http://127.0.0.1:1?ns=test"],
-])("favorites report an error when %s", async (_name, databaseURL) => {
-  const dataAccess = createFirebaseDataAccess(
-    { apiKey: undefined, databaseURL },
-    50,
-  );
-  const listener = vi.fn();
+] as const;
 
-  const error = await new Promise((resolve) => {
-    dataAccess.observeFavorites("user-1", listener, resolve);
-  });
+test.each(brokenDatabases)(
+  "the heart offers to load the favorites again when %s",
+  async (_name, databaseURL) => {
+    const { observeFavorites } = createFirebaseDataAccess(
+      { apiKey: undefined, databaseURL },
+      50,
+    );
+    renderAt("/nannies", {
+      ...(await createDataAccessWithUser({ "nanny-01": anna })),
+      observeFavorites,
+    });
 
-  expect(error).toBeInstanceOf(Error);
-  expect(listener).not.toHaveBeenCalled();
-  await expect(
-    dataAccess.setFavorite("user-1", "nanny-01", true),
-  ).rejects.toBeInstanceOf(Error);
-});
+    expect(
+      await screen.findByRole("button", {
+        name: "Could not load favorites. Try again",
+      }),
+    ).toBeDefined();
+  },
+);
 
-test.each([
-  ["the settings are missing", undefined],
-  ["the database does not answer in time", "http://127.0.0.1:1?ns=test"],
-])("nannies by IDs report an error when %s", async (_name, databaseURL) => {
-  const dataAccess = createFirebaseDataAccess(
-    { apiKey: undefined, databaseURL },
-    50,
-  );
+test.each(brokenDatabases)(
+  "the heart returns with a message when %s",
+  async (_name, databaseURL) => {
+    const { setFavorite } = createFirebaseDataAccess(
+      { apiKey: undefined, databaseURL },
+      50,
+    );
+    renderAt("/nannies", {
+      ...(await createDataAccessWithUser({ "nanny-01": anna })),
+      setFavorite,
+    });
 
-  await expect(
-    dataAccess.getNanniesByIds(["nanny-01", "nanny-02"]),
-  ).rejects.toBeInstanceOf(Error);
-});
+    await userEvent.click(await findHeart());
 
+    expect(
+      await screen.findByText(/^Could not update Favorites/),
+    ).toBeDefined();
+    expect(heartState(await findHeart())).toBe("not saved");
+  },
+);
+
+test.each(brokenDatabases)(
+  "Favorites shows an error when %s",
+  async (_name, databaseURL) => {
+    const { getNanniesByIds } = createFirebaseDataAccess(
+      { apiKey: undefined, databaseURL },
+      50,
+    );
+    renderAt("/favorites", {
+      ...(await createDataAccessWithFavorites("nanny-01", "nanny-02")),
+      getNanniesByIds,
+    });
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Could not load nannies",
+    );
+  },
+);
+
+// Called directly, because the pages ignore a late error of stopped favorites.
 test("stopped favorites do not report a missing answer", async () => {
   const onError = vi.fn();
   const stop = createFirebaseDataAccess(

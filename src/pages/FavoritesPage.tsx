@@ -2,21 +2,25 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { LoadError } from "../components/LoadError.tsx";
 import { NanniesFilterDropdown } from "../components/NanniesFilterDropdown.tsx";
-import { NannyCard } from "../components/NannyCard.tsx";
+import { ListMessage, LoadMore, NannyList } from "../components/NannyList.tsx";
 import styles from "../components/NannyList.module.css";
 import { useFavorites } from "../data/favorites.ts";
 import type { NanniesFilter } from "../data/nanniesFilters.ts";
-import { applyFilter, PAGE_SIZE } from "../data/nanniesPage.ts";
+import { queryNannies, PAGE_SIZE } from "../data/nanniesPage.ts";
 import { useNanniesByIds } from "../data/useNanniesByIds.ts";
 
-const MORE_BUTTON = "more";
+// Not a string, because the nannies are known by their IDs.
+const MORE_BUTTON = Symbol("Load more");
+
+/** A card, by the ID of its nanny, or the "Load more" button. */
+type FocusTarget = string | typeof MORE_BUTTON;
 
 export function FavoritesPage() {
   const favorites = useFavorites();
   const saved = useNanniesByIds(favorites.nannyIds);
   const [filter, setFilter] = useState<NanniesFilter>("name-asc");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const matching = applyFilter(saved.nannies, filter);
+  const matching = queryNannies(saved.nannies, filter);
   const nannies = matching.slice(0, limit);
   const hasMore = matching.length > limit;
   const status =
@@ -24,15 +28,14 @@ export function FavoritesPage() {
 
   const resultsRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  // The card, by its ID, or the "Load more" button.
-  const lastFocusedRef = useRef<string>(undefined);
-  const shownRef = useRef<string[]>([]);
+  const lastFocusedRef = useRef<FocusTarget>(undefined);
+  const shownRef = useRef<FocusTarget[]>([]);
 
   // A removed card, or the button after the last page, takes the focus with it.
   // The card in its place gets it: after the last page, the first new one.
   useLayoutEffect(() => {
     const index = shownRef.current.indexOf(lastFocusedRef.current ?? "");
-    const shown = nannies.map(({ id }) => id);
+    const shown: FocusTarget[] = nannies.map(({ id }) => id);
     if (hasMore) shown.push(MORE_BUTTON);
     shownRef.current = shown;
     if (index === -1 || shown.includes(lastFocusedRef.current!)) return;
@@ -60,26 +63,14 @@ export function FavoritesPage() {
       <h1 className="visually-hidden">Favorites</h1>
       <NanniesFilterDropdown value={filter} onChange={changeFilter} />
       <section ref={resultsRef} tabIndex={-1} aria-label="Saved nannies">
-        {nannies.length > 0 && (
-          <ul className={styles.list} ref={listRef}>
-            {nannies.map((nanny) => (
-              <li
-                key={nanny.id}
-                tabIndex={-1}
-                onFocus={() => {
-                  lastFocusedRef.current = nanny.id;
-                }}
-              >
-                <NannyCard nanny={nanny} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {status === "loading" && (
-          <p className={styles.message} role="status">
-            Loading nannies...
-          </p>
-        )}
+        <NannyList
+          nannies={nannies}
+          ref={listRef}
+          onCardFocus={(nannyId) => {
+            lastFocusedRef.current = nannyId;
+          }}
+        />
+        {status === "loading" && <ListMessage>Loading nannies...</ListMessage>}
         {status === "failed" && (
           <LoadError
             subject={favorites.status === "failed" ? "favorites" : "nannies"}
@@ -88,11 +79,7 @@ export function FavoritesPage() {
         )}
         {status === "loaded" &&
           saved.nannies.length > 0 &&
-          nannies.length === 0 && (
-            <p className={styles.message} role="status">
-              No nannies found
-            </p>
-          )}
+          nannies.length === 0 && <ListMessage>No nannies found</ListMessage>}
         {status === "loaded" && saved.nannies.length === 0 && (
           <div className={styles.message}>
             <p role="status">
@@ -107,18 +94,14 @@ export function FavoritesPage() {
         {nannies.length > PAGE_SIZE && `Showing ${nannies.length} nannies`}
       </p>
       {hasMore && (
-        <div className={styles.more}>
-          <button
-            className={styles.button}
-            type="button"
-            onFocus={() => {
-              lastFocusedRef.current = MORE_BUTTON;
-            }}
-            onClick={() => setLimit(limit + PAGE_SIZE)}
-          >
-            Load more
-          </button>
-        </div>
+        <LoadMore
+          onFocus={() => {
+            lastFocusedRef.current = MORE_BUTTON;
+          }}
+          onClick={() => setLimit(limit + PAGE_SIZE)}
+        >
+          Load more
+        </LoadMore>
       )}
     </main>
   );
