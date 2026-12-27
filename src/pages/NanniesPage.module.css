@@ -11,7 +11,15 @@
   text-align: center;
 }
 
-.retry {
+.more {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+  padding-top: var(--space-xl);
+  text-align: center;
+}
+
+.button {
   height: 48px;
   padding-inline: 40px;
   border: 1px solid var(--color-primary);
@@ -25,7 +33,12 @@
     color 0.2s;
 }
 
-.retry:hover {
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button:not([aria-disabled="true"]):hover {
   background: var(--color-surface);
   color: var(--color-primary);
 }

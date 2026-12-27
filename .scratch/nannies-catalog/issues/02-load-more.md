@@ -4,16 +4,16 @@
 
 **Blocked by:** nannies-catalog/01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/nannies-catalog/spec.md`
 
-- [ ] Each click sends a new database query and adds three cards below the existing ones
-- [ ] No nanny is missing or repeated across all pages
-- [ ] The tenth page adds one card and the button disappears
-- [ ] The button is disabled while a page loads
-- [ ] A failed page keeps the existing cards and can be retried
-- [ ] Tests cover the next page, the end of the list, and a failed page
+- [x] Each click sends a new database query and adds three cards below the existing ones
+- [x] No nanny is missing or repeated across all pages
+- [x] The tenth page adds one card and the button disappears
+- [x] The button is disabled while a page loads
+- [x] A failed page keeps the existing cards and can be retried
+- [x] Tests cover the next page, the end of the list, and a failed page
 
 ## Verify
 

@@ -7,9 +7,11 @@ import {
   orderByChild,
   query,
   ref,
+  startAfter,
   type Database,
 } from "firebase/database";
 import type { DataAccess, Nanny } from "./dataAccess.ts";
+import { toNanniesPage } from "./nanniesPage.ts";
 
 export interface FirebaseSettings {
   apiKey: string | undefined;
@@ -35,14 +37,15 @@ export function createFirebaseDataAccess(
   }
 
   return {
-    async getNanniesPage({ limit }) {
+    async getNanniesPage({ limit, after }) {
       const snapshot = await rejectAfter(
         timeoutMs,
         get(
           query(
             ref(connect(), "nannies"),
             orderByChild("name"),
-            limitToFirst(limit),
+            ...(after ? [startAfter(after.value, after.id)] : []),
+            limitToFirst(limit + 1),
           ),
         ),
       );
@@ -50,7 +53,7 @@ export function createFirebaseDataAccess(
       snapshot.forEach((child) => {
         nannies.push({ id: child.key, ...child.val() });
       });
-      return { nannies };
+      return toNanniesPage(nannies, limit);
     },
   };
 }
