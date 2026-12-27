@@ -4,19 +4,19 @@
 
 **Blocked by:** foundation/01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/foundation/spec.md`
 
 - [ ] Home matches the design: headline, slogan, "Get started", photo, static "Experienced nannies 15,000" badge
-- [ ] "Get started" opens Nannies
-- [ ] The header lies over the hero on Home and is a solid bar on other pages
-- [ ] The header has Home and Nannies links and marks the current page
-- [ ] Log In and Registration buttons are visible; their behavior comes in the Auth feature
-- [ ] The burger menu opens and closes by click and by keyboard, and closes after navigation
-- [ ] Theme colors are defined in one place
+- [x] "Get started" opens Nannies
+- [x] The header lies over the hero on Home and is a solid bar on other pages
+- [x] The header has Home and Nannies links and marks the current page
+- [x] Log In and Registration buttons are visible; their behavior comes in the Auth feature
+- [x] The burger menu opens and closes by click and by keyboard, and closes after navigation
+- [x] Theme colors are defined in one place
 - [ ] There is no horizontal scrolling from 320px to 1440px
-- [ ] Tests cover Home content, the "Get started" transition and the burger menu
+- [x] Tests cover Home content, the "Get started" transition and the burger menu
 
 ## Owner steps
 

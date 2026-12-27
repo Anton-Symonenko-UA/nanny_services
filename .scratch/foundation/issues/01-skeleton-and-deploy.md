@@ -4,16 +4,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/foundation/spec.md`
 
-- [ ] Home, Nannies and Favorites render placeholder content at `/`, `/nannies` and `/favorites`
-- [ ] An unknown address shows the "not found" page with a link to Home
+- [x] Home, Nannies and Favorites render placeholder content at `/`, `/nannies` and `/favorites`
+- [x] An unknown address shows the "not found" page with a link to Home
 - [ ] Direct opening and refresh work for every route on the deployed site
-- [ ] Format, lint, type, test and build commands exist and pass
-- [ ] Tests render the application at a route; each route and the "not found" page have a test
-- [ ] `.env.local`, `.env.checks` and other secret environment files are ignored by Git; `.env.example` is not
+- [x] Format, lint, type, test and build commands exist and pass
+- [x] Tests render the application at a route; each route and the "not found" page have a test
+- [x] `.env.local`, `.env.checks` and other secret environment files are ignored by Git; `.env.example` is not
 
 ## Owner steps
 
