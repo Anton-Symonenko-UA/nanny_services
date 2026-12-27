@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type Ref } from "react";
+import { toast } from "react-hot-toast";
 import { Link, NavLink, useLocation, useMatch } from "react-router";
 import { useDataAccess, type User } from "../data/dataAccess.ts";
 import { useCurrentUser } from "../data/useCurrentUser.ts";
+import { focusFirst } from "./focusFirst.ts";
 import styles from "./Header.module.css";
 import { UserIcon } from "./icons.tsx";
+import { LogInForm } from "./LogInForm.tsx";
 import { Modal } from "./Modal.tsx";
 import { RegistrationForm } from "./RegistrationForm.tsx";
 
@@ -27,24 +30,38 @@ function NavLinks() {
 interface AuthControlsProps {
   /** Undefined until the user is known. */
   user: User | null | undefined;
+  onLogIn: () => void;
   onRegistration: () => void;
-  /** The Registration button of a guest, or the name of a user. */
-  focusRef?: Ref<HTMLElement>;
+  onLogOut: () => void;
+  logInRef?: Ref<HTMLButtonElement>;
+  registrationRef?: Ref<HTMLButtonElement>;
+  userRef?: Ref<HTMLParagraphElement>;
 }
 
-function AuthControls({ user, onRegistration, focusRef }: AuthControlsProps) {
-  const dataAccess = useDataAccess();
-
+function AuthControls({
+  user,
+  onLogIn,
+  onRegistration,
+  onLogOut,
+  logInRef,
+  registrationRef,
+  userRef,
+}: AuthControlsProps) {
   if (user === undefined) return null;
 
   if (user === null) {
     return (
       <div className={styles.auth}>
-        <button className={styles.logIn} type="button">
+        <button
+          ref={logInRef}
+          className={styles.logIn}
+          type="button"
+          onClick={onLogIn}
+        >
           Log In
         </button>
         <button
-          ref={focusRef as Ref<HTMLButtonElement>}
+          ref={registrationRef}
           className={styles.registration}
           type="button"
           onClick={onRegistration}
@@ -57,23 +74,13 @@ function AuthControls({ user, onRegistration, focusRef }: AuthControlsProps) {
 
   return (
     <div className={styles.account}>
-      <p
-        ref={focusRef as Ref<HTMLParagraphElement>}
-        className={styles.user}
-        tabIndex={-1}
-      >
+      <p ref={userRef} className={styles.user} tabIndex={-1}>
         <span className={styles.userIcon}>
           <UserIcon size={24} />
         </span>
         <span className={styles.userName}>{user.name}</span>
       </p>
-      <button
-        className={styles.logIn}
-        type="button"
-        onClick={() => {
-          dataAccess.logOut().catch(console.error);
-        }}
-      >
+      <button className={styles.logIn} type="button" onClick={onLogOut}>
         Log out
       </button>
     </div>
@@ -82,11 +89,15 @@ function AuthControls({ user, onRegistration, focusRef }: AuthControlsProps) {
 
 export function Header() {
   const isHome = useMatch("/") !== null;
+  const dataAccess = useDataAccess();
   const user = useCurrentUser();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
-  const authRef = useRef<HTMLElement>(null);
+  const [openModal, setOpenModal] = useState<"logIn" | "registration">();
+  const logInRef = useRef<HTMLButtonElement>(null);
+  const registrationRef = useRef<HTMLButtonElement>(null);
+  const userRef = useRef<HTMLParagraphElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
+  const isLoggingOut = useRef(false);
 
   const { key: locationKey } = useLocation();
   const [menuLocationKey, setMenuLocationKey] = useState(locationKey);
@@ -108,13 +119,40 @@ export function Header() {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [isMenuOpen]);
 
-  function openRegistration() {
-    setIsMenuOpen(false);
-    setIsRegistrationOpen(true);
+  // The button that had the focus disappears together with the user.
+  useEffect(() => {
+    if (user !== null || !isLoggingOut.current) return;
+    isLoggingOut.current = false;
+    focusFirst([logInRef, burgerRef]);
+  }, [user]);
+
+  async function logOut() {
+    isLoggingOut.current = true;
+    try {
+      await dataAccess.logOut();
+      setIsMenuOpen(false);
+    } catch (error) {
+      isLoggingOut.current = false;
+      console.error(error);
+      toast.error("Could not log out. Try again.", {
+        id: "log-out",
+        ariaProps: { role: "alert", "aria-live": "assertive" },
+      });
+    }
   }
 
-  function closeRegistration() {
-    setIsRegistrationOpen(false);
+  function openLogIn() {
+    setIsMenuOpen(false);
+    setOpenModal("logIn");
+  }
+
+  function openRegistration() {
+    setIsMenuOpen(false);
+    setOpenModal("registration");
+  }
+
+  function closeModal() {
+    setOpenModal(undefined);
   }
 
   return (
@@ -129,7 +167,11 @@ export function Header() {
           </nav>
           <AuthControls
             user={user}
-            focusRef={authRef}
+            logInRef={logInRef}
+            registrationRef={registrationRef}
+            userRef={userRef}
+            onLogOut={logOut}
+            onLogIn={openLogIn}
             onRegistration={openRegistration}
           />
         </div>
@@ -149,18 +191,33 @@ export function Header() {
           <nav aria-label="Menu">
             <NavLinks />
           </nav>
-          <AuthControls user={user} onRegistration={openRegistration} />
+          <AuthControls
+            user={user}
+            onLogIn={openLogIn}
+            onRegistration={openRegistration}
+            onLogOut={logOut}
+          />
         </div>
       )}
-      {isRegistrationOpen && (
+      {openModal === "logIn" && (
+        <Modal
+          title="Log In"
+          text="Welcome back! Please enter your credentials to access your account and continue your babysitter search."
+          // The first two are hidden on a narrow screen.
+          returnFocusTo={[logInRef, userRef, burgerRef]}
+          onClose={closeModal}
+        >
+          <LogInForm onSuccess={closeModal} />
+        </Modal>
+      )}
+      {openModal === "registration" && (
         <Modal
           title="Registration"
           text="Thank you for your interest in our platform! In order to register, we need some information. Please provide us with the following information."
-          // The first one is hidden on a narrow screen.
-          returnFocusTo={[authRef, burgerRef]}
-          onClose={closeRegistration}
+          returnFocusTo={[registrationRef, userRef, burgerRef]}
+          onClose={closeModal}
         >
-          <RegistrationForm onSuccess={closeRegistration} />
+          <RegistrationForm onSuccess={closeModal} />
         </Modal>
       )}
     </header>

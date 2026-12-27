@@ -1,3 +1,4 @@
+import { Toaster } from "react-hot-toast";
 import { Route, Routes } from "react-router";
 import { Header } from "./components/Header.tsx";
 import { PageContainer } from "./components/PageContainer.tsx";
@@ -18,6 +19,7 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      <Toaster />
     </>
   );
 }

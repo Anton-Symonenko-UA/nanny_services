@@ -4,17 +4,17 @@
 
 **Blocked by:** auth/01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/auth/spec.md`
 
-- [ ] Log In opens a modal with email and password, built on the shared modal
-- [ ] A successful login closes the modal and shows the user's name
-- [ ] A wrong email and a wrong password show the same message, and entered data stays
-- [ ] A network failure shows a general message
-- [ ] Log out returns the guest buttons; a failed logout shows a message
-- [ ] Login and logout are available in the burger menu
-- [ ] Tests cover success, wrong details, network failure and logout
+- [x] Log In opens a modal with email and password, built on the shared modal
+- [x] A successful login closes the modal and shows the user's name
+- [x] A wrong email and a wrong password show the same message, and entered data stays
+- [x] A network failure shows a general message
+- [x] Log out returns the guest buttons; a failed logout shows a message
+- [x] Login and logout are available in the burger menu
+- [x] Tests cover success, wrong details, network failure and logout
 
 ## Verify
 

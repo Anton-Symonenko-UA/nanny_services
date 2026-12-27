@@ -4,9 +4,9 @@ import {
   useId,
   useRef,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { focusFirst, type FocusTargets } from "./focusFirst.ts";
 import { CrossIcon } from "./icons.tsx";
 import styles from "./Modal.module.css";
 
@@ -16,7 +16,7 @@ interface ModalProps {
   title: string;
   text: string;
   /** After closing, the first of these that can take the focus gets it. */
-  returnFocusTo: RefObject<HTMLElement | null>[];
+  returnFocusTo: FocusTargets;
   onClose: () => void;
   children: ReactNode;
 }
@@ -33,13 +33,7 @@ export function Modal({
   const modalRef = useRef<HTMLDivElement>(null);
   const isPressOnBackdrop = useRef(false);
 
-  const returnFocus = useEffectEvent(() => {
-    for (const { current: element } of returnFocusTo) {
-      // Does nothing when the element is hidden at this screen width.
-      element?.focus();
-      if (element && element === document.activeElement) return;
-    }
-  });
+  const returnFocus = useEffectEvent(() => focusFirst(returnFocusTo));
 
   useEffect(() => {
     const modal = modalRef.current;

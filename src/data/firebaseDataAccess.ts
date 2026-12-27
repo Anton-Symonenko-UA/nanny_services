@@ -5,6 +5,7 @@ import {
   deleteUser,
   initializeAuth,
   onIdTokenChanged,
+  signInWithEmailAndPassword,
   signOut,
   updateProfile,
   type Auth,
@@ -27,6 +28,7 @@ import {
 } from "firebase/database";
 import {
   EmailInUseError,
+  WrongCredentialsError,
   type DataAccess,
   type NanniesPageQuery,
   type Nanny,
@@ -34,6 +36,15 @@ import {
 } from "./dataAccess.ts";
 import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
+
+// The project settings decide whether Firebase separates a wrong email from a
+// wrong password.
+const WRONG_CREDENTIALS_CODES = [
+  "auth/invalid-credential",
+  "auth/user-not-found",
+  "auth/wrong-password",
+  "auth/invalid-email",
+];
 
 type Bound = [value: string | number, key?: string];
 
@@ -132,6 +143,17 @@ export function createFirebaseDataAccess(
         isRegistering = false;
         const user = toUser(auth.currentUser);
         userListeners.forEach((listener) => listener(user));
+      }
+    },
+
+    async logIn({ email, password }) {
+      try {
+        await signInWithEmailAndPassword(connectAuth(), email, password);
+      } catch (error) {
+        const isWrong =
+          error instanceof FirebaseError &&
+          WRONG_CREDENTIALS_CODES.includes(error.code);
+        throw isWrong ? new WrongCredentialsError() : error;
       }
     },
 
