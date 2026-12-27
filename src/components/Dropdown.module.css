@@ -46,7 +46,7 @@
   padding-block: var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
-  box-shadow: 0 20px 69px rgb(0 0 0 / 7%);
+  box-shadow: 0 20px 69px var(--color-shadow);
 }
 
 .option {

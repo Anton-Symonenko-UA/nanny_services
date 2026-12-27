@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { userEvent, type UserEvent } from "@testing-library/user-event";
 import { deleteApp, getApps, initializeApp } from "firebase/app";
 import { getDatabase, ref, set } from "firebase/database";
@@ -7,6 +7,7 @@ import seed from "../../database/nannies.json";
 import type { DataAccess, NannyRecord } from "../data/dataAccess.ts";
 import { createFirebaseDataAccess } from "../data/firebaseDataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { cardNames, dropdown, findCardNames } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 type Records = Record<string, NannyRecord>;
@@ -37,24 +38,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-function dropdown() {
-  return screen.getByRole("combobox", { name: "Filters" });
-}
-
 async function choose(user: UserEvent, option: string) {
   await user.click(dropdown());
   await user.click(screen.getByRole("option", { name: option }));
-}
-
-function cardNames() {
-  return screen
-    .queryAllByRole("article")
-    .map((card) => within(card).getByRole("heading", { level: 2 }).textContent);
-}
-
-async function findCardNames() {
-  await screen.findAllByRole("article");
-  return cardNames();
 }
 
 async function loadAllPages(user: UserEvent) {

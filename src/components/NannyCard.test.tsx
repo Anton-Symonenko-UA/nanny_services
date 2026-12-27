@@ -3,25 +3,8 @@ import { userEvent } from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import type { NannyRecord } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { anna } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
-
-const anna: NannyRecord = {
-  name: "Anna Shevchenko",
-  avatar_url: "https://example.com/anna.jpg",
-  birthday: "1996-04-10T22:25:57.010+00:00",
-  experience: "5 years",
-  reviews: [
-    { reviewer: "Olga K.", rating: 5, comment: "Anna is wonderful!" },
-    { reviewer: "Petr S.", rating: 4.5, comment: "She's great." },
-  ],
-  education: "First Aid Certified",
-  kids_age: "1 to 6 years old",
-  price_per_hour: 15,
-  location: "Kyiv, Ukraine",
-  about: "I love children.",
-  characters: ["patient"],
-  rating: 4.8,
-};
 
 const maria: NannyRecord = {
   ...anna,

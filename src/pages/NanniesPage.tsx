@@ -24,6 +24,7 @@ export function NanniesPage() {
     filter: NanniesFilter;
     previous: Page;
   }>({ filter: "name-asc", previous: EMPTY_LIST });
+  const resultsRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -73,6 +74,12 @@ export function NanniesPage() {
     setRequest({ filter: request.filter, previous: list });
   }
 
+  function retryFirstPage() {
+    // The focused button is about to leave the page.
+    resultsRef.current?.focus({ preventScroll: true });
+    load();
+  }
+
   function changeFilter(filter: NanniesFilter) {
     setList(EMPTY_LIST);
     setStatus("loading");
@@ -90,33 +97,39 @@ export function NanniesPage() {
           onChange={changeFilter}
         />
       </div>
-      {status === "loading" && list.nannies.length === 0 && (
-        <p className={styles.message} role="status">
-          Loading nannies...
-        </p>
-      )}
-      {status === "failed" && list.nannies.length === 0 && (
-        <div className={styles.message} role="alert">
-          <p>Could not load nannies. Check your connection and try again.</p>
-          <button className={styles.button} type="button" onClick={load}>
-            Try again
-          </button>
-        </div>
-      )}
-      {status === "loaded" && list.nannies.length === 0 && (
-        <p className={styles.message} role="status">
-          No nannies found
-        </p>
-      )}
-      {list.nannies.length > 0 && (
-        <ul className={styles.list} ref={listRef}>
-          {list.nannies.map((nanny) => (
-            <li key={nanny.id} tabIndex={-1}>
-              <NannyCard nanny={nanny} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <section ref={resultsRef} tabIndex={-1} aria-label="Search results">
+        {status === "loading" && list.nannies.length === 0 && (
+          <p className={styles.message} role="status">
+            Loading nannies...
+          </p>
+        )}
+        {status === "failed" && list.nannies.length === 0 && (
+          <div className={styles.message} role="alert">
+            <p>Could not load nannies. Check your connection and try again.</p>
+            <button
+              className={styles.button}
+              type="button"
+              onClick={retryFirstPage}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {status === "loaded" && list.nannies.length === 0 && (
+          <p className={styles.message} role="status">
+            No nannies found
+          </p>
+        )}
+        {list.nannies.length > 0 && (
+          <ul className={styles.list} ref={listRef}>
+            {list.nannies.map((nanny) => (
+              <li key={nanny.id} tabIndex={-1}>
+                <NannyCard nanny={nanny} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <p className="visually-hidden" aria-live="polite">
         {list.nannies.length > PAGE_SIZE &&
           status === "loaded" &&

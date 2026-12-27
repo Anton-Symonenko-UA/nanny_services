@@ -2,24 +2,9 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import seed from "../../database/nannies.json";
-import type { NannyRecord } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { anna, findCardNames } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
-
-const anna: NannyRecord = {
-  name: "Anna Shevchenko",
-  avatar_url: "https://example.com/anna.jpg",
-  birthday: "1996-04-10T22:25:57.010+00:00",
-  experience: "5 years",
-  reviews: [{ reviewer: "Olga K.", rating: 5, comment: "Wonderful!" }],
-  education: "Bachelor's in Early Childhood Education, First Aid Certified",
-  kids_age: "1 to 6 years old",
-  price_per_hour: 15,
-  location: "Kyiv, Ukraine",
-  about: "I love children and outdoor activities.",
-  characters: ["patient", "energetic"],
-  rating: 4.5,
-};
 
 afterEach(() => {
   vi.useRealTimers();
@@ -29,13 +14,6 @@ afterEach(() => {
 function setToday(date: string) {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(date));
-}
-
-async function findCardNames() {
-  const cards = await screen.findAllByRole("article");
-  return cards.map(
-    (card) => within(card).getByRole("heading", { level: 2 }).textContent,
-  );
 }
 
 test("shows the first three nannies by name", async () => {
@@ -87,7 +65,7 @@ test("shows the details of a nanny on the card", async () => {
       .getAttribute("src"),
   ).toBe("https://example.com/anna.jpg");
   expect(card.textContent).toContain("Kyiv, Ukraine");
-  expect(card.textContent).toContain("Rating: 4.5");
+  expect(card.textContent).toContain("Rating: 4.8");
   expect(card.textContent).toContain("Price / 1 hour: 15$");
   expect(card.textContent).toContain("Age: 30");
   expect(card.textContent).toContain("Experience: 5 years");
@@ -173,6 +151,26 @@ test("shows an error when loading fails, and loads again on retry", async () => 
 
   expect(await findCardNames()).toEqual(["Anna Shevchenko"]);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("keeps keyboard focus in the results when the first page is retried", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const user = userEvent.setup();
+  renderAt("/nannies", {
+    async getNanniesPage() {
+      throw new Error("offline");
+    },
+  });
+  (await screen.findByRole("button", { name: "Try again" })).focus();
+
+  await user.keyboard("{Enter}");
+
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(document.activeElement).toBe(
+    screen.getByRole("region", { name: "Search results" }),
+  );
+  await user.tab();
+  expect(document.activeElement).toBe(retry);
 });
 
 function loadMoreButton() {

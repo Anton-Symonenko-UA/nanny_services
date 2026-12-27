@@ -3,11 +3,8 @@ import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import seed from "../../database/nannies.json";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { dropdown } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
-
-function dropdown() {
-  return screen.getByRole("combobox", { name: "Filters" });
-}
 
 function isOpen() {
   const isExpanded = dropdown().getAttribute("aria-expanded") === "true";
