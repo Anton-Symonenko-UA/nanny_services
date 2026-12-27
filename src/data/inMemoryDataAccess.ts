@@ -5,7 +5,7 @@ import {
   type NannyRecord,
   type User,
 } from "./dataAccess.ts";
-import { applyFilter, toNanniesPage } from "./nanniesPage.ts";
+import { queryNannies, toNanniesPage } from "./nanniesPage.ts";
 
 export function createInMemoryDataAccess(
   records: Record<string, NannyRecord>,
@@ -28,7 +28,7 @@ export function createInMemoryDataAccess(
   return {
     async getNanniesPage(query) {
       const { filter, limit, after } = query;
-      const found = applyFilter(nannies, filter, after).slice(0, limit + 1);
+      const found = queryNannies(nannies, filter, after).slice(0, limit + 1);
       return toNanniesPage(found, query);
     },
 

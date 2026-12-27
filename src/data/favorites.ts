@@ -1,10 +1,11 @@
 import { createContext, useContext } from "react";
 import type { DataAccess } from "./dataAccess.ts";
+import type { LoadStatus } from "./loadStatus.ts";
 
 const NO_FAVORITES: ReadonlySet<string> = new Set();
 
 export interface FavoritesState {
-  status: "guest" | "loading" | "failed" | "loaded";
+  status: "guest" | LoadStatus;
   /** Includes the changes that are not saved yet. Empty unless loaded. */
   nannyIds: ReadonlySet<string>;
 }
@@ -50,7 +51,7 @@ export function openFavorites(
   userId: string,
   { onChange, onWriteError }: Handlers,
 ) {
-  let status: "loading" | "failed" | "loaded" = "loading";
+  let status: LoadStatus = "loading";
   let stored = NO_FAVORITES;
   // The latest choices for the nannies whose write is running.
   const choices = new Map<string, boolean>();

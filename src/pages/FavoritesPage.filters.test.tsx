@@ -7,11 +7,12 @@ import {
   createDataAccessWithFavorites,
   createDataAccessWithUser,
 } from "../test/account.ts";
-import { findHeart, holdWrites } from "../test/heart.ts";
+import { holdWrites, removeFromKeyboard } from "../test/heart.ts";
 import {
   anna,
   cardNames,
   choose,
+  expectFocusOnCard,
   findCardNames,
   loadAllPages,
   namesOf,
@@ -57,16 +58,6 @@ test("says that no saved nanny matches the option", async () => {
 
 function loadMoreButton() {
   return screen.queryByRole("button", { name: "Load more" });
-}
-
-async function removeFromKeyboard(name: string) {
-  (await findHeart(name)).focus();
-  await userEvent.keyboard("{Enter}");
-}
-
-function expectFocusOnCard(name: string | undefined) {
-  const card = screen.getByRole("article", { name });
-  expect(document.activeElement).toBe(card.parentElement);
 }
 
 // In this order by name: 25, 15, 01, 02, 28.

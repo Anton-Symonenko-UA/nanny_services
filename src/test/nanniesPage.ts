@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import { expect } from "vitest";
 import seed from "../../database/nannies.json";
 import type { NannyRecord } from "../data/dataAccess.ts";
 
@@ -36,6 +37,11 @@ export function cardNames() {
 export async function findCardNames() {
   await screen.findAllByRole("article");
   return cardNames();
+}
+
+export function expectFocusOnCard(name: string) {
+  const card = screen.getByRole("article", { name });
+  expect(document.activeElement).toBe(card.parentElement);
 }
 
 export async function choose(user: UserEvent, option: string) {

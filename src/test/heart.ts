@@ -1,8 +1,14 @@
 import { act, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import type { DataAccess } from "../data/dataAccess.ts";
 
 export function findHeart(name = "Anna Shevchenko") {
   return screen.findByRole("button", { name: `Add ${name} to favorites` });
+}
+
+export async function removeFromKeyboard(name: string) {
+  (await findHeart(name)).focus();
+  await userEvent.keyboard("{Enter}");
 }
 
 /** What a screen reader announces after the name of the heart. */

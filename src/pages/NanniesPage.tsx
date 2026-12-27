@@ -2,20 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LoadError } from "../components/LoadError.tsx";
 import { NanniesFilterDropdown } from "../components/NanniesFilterDropdown.tsx";
-import { NannyCard } from "../components/NannyCard.tsx";
-import styles from "../components/NannyList.module.css";
+import { ListMessage, LoadMore, NannyList } from "../components/NannyList.tsx";
 import { useDataAccess, type NanniesPage as Page } from "../data/dataAccess.ts";
 import type { NanniesFilter } from "../data/nanniesFilters.ts";
+import type { LoadStatus } from "../data/loadStatus.ts";
 import { PAGE_SIZE } from "../data/nanniesPage.ts";
 
 const EMPTY_LIST: Page = { nannies: [] };
 
-type Status = "loading" | "failed" | "loaded";
-
 export function NanniesPage() {
   const dataAccess = useDataAccess();
   const [list, setList] = useState(EMPTY_LIST);
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<LoadStatus>("loading");
   // Every new request object, equal or not, sends a new database query.
   const [request, setRequest] = useState<{
     filter: NanniesFilter;
@@ -89,27 +87,15 @@ export function NanniesPage() {
       <NanniesFilterDropdown value={request.filter} onChange={changeFilter} />
       <section ref={resultsRef} tabIndex={-1} aria-label="Search results">
         {status === "loading" && list.nannies.length === 0 && (
-          <p className={styles.message} role="status">
-            Loading nannies...
-          </p>
+          <ListMessage>Loading nannies...</ListMessage>
         )}
         {status === "failed" && list.nannies.length === 0 && (
           <LoadError subject="nannies" onRetry={retryFirstPage} />
         )}
         {status === "loaded" && list.nannies.length === 0 && (
-          <p className={styles.message} role="status">
-            No nannies found
-          </p>
+          <ListMessage>No nannies found</ListMessage>
         )}
-        {list.nannies.length > 0 && (
-          <ul className={styles.list} ref={listRef}>
-            {list.nannies.map((nanny) => (
-              <li key={nanny.id} tabIndex={-1}>
-                <NannyCard nanny={nanny} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <NannyList nannies={list.nannies} ref={listRef} />
       </section>
       <p className="visually-hidden" aria-live="polite">
         {list.nannies.length > PAGE_SIZE &&
@@ -120,23 +106,18 @@ export function NanniesPage() {
           "Loading more nannies..."}
       </p>
       {list.nextCursor && (
-        <div className={styles.more}>
-          {status === "failed" && (
-            <p role="alert">
-              Could not load more nannies. Check your connection and try again.
-            </p>
-          )}
-          {/* The disabled attribute would take the keyboard focus away. */}
-          <button
-            ref={moreButtonRef}
-            className={styles.button}
-            type="button"
-            aria-disabled={status === "loading"}
-            onClick={status === "loading" ? undefined : load}
-          >
-            {status === "failed" ? "Try again" : "Load more"}
-          </button>
-        </div>
+        <LoadMore
+          ref={moreButtonRef}
+          // The disabled attribute would take the keyboard focus away.
+          aria-disabled={status === "loading"}
+          onClick={status === "loading" ? undefined : load}
+          error={
+            status === "failed" &&
+            "Could not load more nannies. Check your connection and try again."
+          }
+        >
+          {status === "failed" ? "Try again" : "Load more"}
+        </LoadMore>
       )}
     </main>
   );
