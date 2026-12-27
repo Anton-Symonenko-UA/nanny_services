@@ -1,0 +1,10 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "nannies": {
+      ".read": true,
+      ".indexOn": ["name", "price_per_hour", "rating"]
+    }
+  }
+}
