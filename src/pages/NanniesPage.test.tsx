@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import seed from "../../database/nannies.json";
 import type { NannyRecord } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
 import { renderAt } from "../test/renderAt.tsx";
@@ -172,4 +173,153 @@ test("shows an error when loading fails, and loads again on retry", async () => 
 
   expect(await findCardNames()).toEqual(["Anna Shevchenko"]);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+function loadMoreButton() {
+  return screen.getByRole("button", { name: "Load more" });
+}
+
+test("adds the next three nannies below the existing ones", async () => {
+  const user = userEvent.setup();
+  renderAt("/nannies", createInMemoryDataAccess(seed));
+  expect(await findCardNames()).toHaveLength(3);
+
+  await user.click(loadMoreButton());
+
+  expect(await findCardNames()).toEqual([
+    "Anastasiia Dziuba",
+    "Anastasiia Zinchenko",
+    "Anna Shevchenko",
+    "Iryna Holovko",
+    "Iryna Ponomarenko",
+    "Iryna Vasylchenko",
+  ]);
+});
+
+test("shows every nanny once and hides the button at the end", async () => {
+  const user = userEvent.setup();
+  renderAt("/nannies", createInMemoryDataAccess(seed));
+  await findCardNames();
+
+  for (let page = 2; page <= 10; page++) {
+    await user.click(loadMoreButton());
+  }
+
+  const names = await findCardNames();
+  expect(names).toHaveLength(28);
+  expect(new Set(names).size).toBe(28);
+  expect(names.at(-1)).toBe("Yuliia Moroz");
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+});
+
+test("hides the button when the last page is full", async () => {
+  const user = userEvent.setup();
+  // Equal names, so that only the IDs separate the pages.
+  const nannies = Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map((number) => [
+      `nanny-0${number}`,
+      { ...anna, location: `City ${number}` },
+    ]),
+  );
+  renderAt("/nannies", createInMemoryDataAccess(nannies));
+  await findCardNames();
+
+  await user.click(loadMoreButton());
+
+  const cities = await screen.findAllByText(/^City/);
+  expect(cities.map((city) => city.textContent)).toEqual([
+    "City 1",
+    "City 2",
+    "City 3",
+    "City 4",
+    "City 5",
+    "City 6",
+  ]);
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+});
+
+test("disables the button and says so while a page loads", async () => {
+  const user = userEvent.setup();
+  const dataAccess = createInMemoryDataAccess(seed);
+  let respond = () => {};
+  let queries = 0;
+  renderAt("/nannies", {
+    async getNanniesPage(query) {
+      queries++;
+      if (query.after) {
+        await new Promise<void>((resolve) => {
+          respond = resolve;
+        });
+      }
+      return dataAccess.getNanniesPage(query);
+    },
+  });
+  await findCardNames();
+
+  await user.click(loadMoreButton());
+
+  expect(loadMoreButton().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Loading more nannies...")).toBeDefined();
+
+  await user.click(loadMoreButton());
+  expect(queries).toBe(2);
+
+  respond();
+
+  expect(await screen.findByText("Showing 6 nannies")).toBeDefined();
+  expect(await findCardNames()).toHaveLength(6);
+  expect(loadMoreButton().getAttribute("aria-disabled")).toBe("false");
+  expect(document.activeElement).toBe(loadMoreButton());
+});
+
+test("keeps the cards when the next page fails, and loads it on retry", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const user = userEvent.setup();
+  const dataAccess = createInMemoryDataAccess(seed);
+  let isOffline = false;
+  renderAt("/nannies", {
+    async getNanniesPage(query) {
+      if (isOffline) throw new Error("offline");
+      return dataAccess.getNanniesPage(query);
+    },
+  });
+  const firstPage = await findCardNames();
+
+  isOffline = true;
+  await user.click(loadMoreButton());
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("Could not load more nannies");
+  expect(await findCardNames()).toEqual(firstPage);
+
+  isOffline = false;
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+
+  const names = await findCardNames();
+  expect(names).toHaveLength(6);
+  expect(new Set(names).size).toBe(6);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(document.activeElement).toBe(loadMoreButton());
+});
+
+test("moves the focus to the first new nanny when the button disappears", async () => {
+  const user = userEvent.setup();
+  renderAt(
+    "/nannies",
+    createInMemoryDataAccess({
+      "nanny-01": { ...anna, name: "Anna" },
+      "nanny-02": { ...anna, name: "Bohdana" },
+      "nanny-03": { ...anna, name: "Daryna" },
+      "nanny-04": { ...anna, name: "Halyna" },
+      "nanny-05": { ...anna, name: "Iryna" },
+    }),
+  );
+  await findCardNames();
+
+  loadMoreButton().focus();
+  await user.keyboard("{Enter}");
+
+  const firstNew = await screen.findByRole("article", { name: "Halyna" });
+  expect(document.activeElement?.contains(firstNew)).toBe(true);
+  expect(document.activeElement?.textContent).toBe(firstNew.textContent);
 });

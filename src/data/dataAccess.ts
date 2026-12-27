@@ -25,13 +25,23 @@ export interface Nanny extends NannyRecord {
   id: string;
 }
 
+/** A position in the sorted list. IDs order the nannies with equal values. */
+export interface NanniesCursor {
+  value: string;
+  id: string;
+}
+
 export interface NanniesPageQuery {
   sort: "name-asc";
   limit: number;
+  /** The page starts after this position, or at the start of the list. */
+  after?: NanniesCursor;
 }
 
 export interface NanniesPage {
   nannies: Nanny[];
+  /** Missing when the list has no more nannies. */
+  nextCursor?: NanniesCursor;
 }
 
 export interface DataAccess {

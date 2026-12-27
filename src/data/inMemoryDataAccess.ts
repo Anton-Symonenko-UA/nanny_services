@@ -1,4 +1,5 @@
 import type { DataAccess, NannyRecord } from "./dataAccess.ts";
+import { toNanniesPage } from "./nanniesPage.ts";
 
 export function createInMemoryDataAccess(
   records: Record<string, NannyRecord>,
@@ -9,11 +10,18 @@ export function createInMemoryDataAccess(
   }));
 
   return {
-    async getNanniesPage({ limit }) {
+    async getNanniesPage({ limit, after }) {
       const sorted = nannies.toSorted(
         (a, b) => compare(a.name, b.name) || compare(a.id, b.id),
       );
-      return { nannies: sorted.slice(0, limit) };
+      const remaining = after
+        ? sorted.filter(
+            (nanny) =>
+              (compare(nanny.name, after.value) ||
+                compare(nanny.id, after.id)) > 0,
+          )
+        : sorted;
+      return toNanniesPage(remaining.slice(0, limit + 1), limit);
     },
   };
 }
