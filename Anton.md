@@ -47,7 +47,7 @@
 
 ## Крок 5. Правила для обраного (тікет favorites/01)
 
-1. [ ] Вставити оновлений файл правил у Realtime Database → Rules і натиснути Publish
+1. [x] Вставити оновлений файл правил у Realtime Database → Rules і натиснути Publish
 
 ## Крок 6. Правила для заявок (тікет appointments/01)
 
