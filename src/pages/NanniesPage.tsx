@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Dropdown } from "../components/Dropdown.tsx";
+import { LoadError } from "../components/LoadError.tsx";
 import { NannyCard } from "../components/NannyCard.tsx";
+import styles from "../components/NannyList.module.css";
 import { useDataAccess, type NanniesPage as Page } from "../data/dataAccess.ts";
 import { nanniesFilters, type NanniesFilter } from "../data/nanniesFilters.ts";
-import styles from "./NanniesPage.module.css";
 
 const PAGE_SIZE = 3;
 const EMPTY_LIST: Page = { nannies: [] };
@@ -104,16 +105,7 @@ export function NanniesPage() {
           </p>
         )}
         {status === "failed" && list.nannies.length === 0 && (
-          <div className={styles.message} role="alert">
-            <p>Could not load nannies. Check your connection and try again.</p>
-            <button
-              className={styles.button}
-              type="button"
-              onClick={retryFirstPage}
-            >
-              Try again
-            </button>
-          </div>
+          <LoadError subject="nannies" onRetry={retryFirstPage} />
         )}
         {status === "loaded" && list.nannies.length === 0 && (
           <p className={styles.message} role="status">

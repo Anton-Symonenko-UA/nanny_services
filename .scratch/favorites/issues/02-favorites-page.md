@@ -8,13 +8,13 @@
 
 **Spec:** `.scratch/favorites/spec.md`
 
-- [ ] The page shows only the user's saved nannies, ordered A to Z
-- [ ] Cards have the same content and behavior as in the catalog
-- [ ] Removing a favorite removes its card immediately
-- [ ] If the removal is rejected, the card returns and a message appears
-- [ ] With no favorites, the page shows a message and a link to Nannies
-- [ ] Loading and error states are visible, and the error state has a retry button
-- [ ] Tests cover content, removal, rejected removal, the empty state, and error with retry
+- [x] The page shows only the user's saved nannies, ordered A to Z
+- [x] Cards have the same content and behavior as in the catalog
+- [x] Removing a favorite removes its card immediately
+- [x] If the removal is rejected, the card returns and a message appears
+- [x] With no favorites, the page shows a message and a link to Nannies
+- [x] Loading and error states are visible, and the error state has a retry button
+- [x] Tests cover content, removal, rejected removal, the empty state, and error with retry
 
 ## Verify
 

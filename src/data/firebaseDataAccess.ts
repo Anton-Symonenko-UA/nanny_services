@@ -12,6 +12,7 @@ import {
   type User as FirebaseUser,
 } from "firebase/auth";
 import {
+  child,
   endBefore,
   get,
   getDatabase,
@@ -121,6 +122,17 @@ export function createFirebaseDataAccess(
       });
       if (nanniesFilters[pageQuery.filter].descending) nannies.reverse();
       return toNanniesPage(nannies, pageQuery);
+    },
+
+    async getNanniesByIds(nannyIds) {
+      const nannies = ref(connect(), "nannies");
+      const snapshots = await rejectAfter(
+        timeoutMs,
+        Promise.all(nannyIds.map((id) => get(child(nannies, id)))),
+      );
+      return snapshots
+        .filter((snapshot) => snapshot.exists())
+        .map((snapshot) => ({ id: snapshot.key!, ...snapshot.val() }));
     },
 
     observeUser(listener) {

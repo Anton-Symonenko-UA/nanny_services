@@ -1,5 +1,30 @@
-import type { NanniesPage, NanniesPageQuery, Nanny } from "./dataAccess.ts";
-import { nanniesFilters } from "./nanniesFilters.ts";
+import type {
+  NanniesCursor,
+  NanniesPage,
+  NanniesPageQuery,
+  Nanny,
+} from "./dataAccess.ts";
+import { nanniesFilters, type NanniesFilter } from "./nanniesFilters.ts";
+
+/** Filters and orders the nannies like a database query of the catalog. */
+export function applyFilter(
+  nannies: Nanny[],
+  filter: NanniesFilter,
+  after?: NanniesCursor,
+) {
+  const { orderBy, descending, above, below } = nanniesFilters[filter];
+  const direction = descending ? -1 : 1;
+  return nannies
+    .map((nanny) => ({ nanny, value: nanny[orderBy], id: nanny.id }))
+    .filter(
+      (position) =>
+        (above === undefined || compare(position.value, above) > 0) &&
+        (below === undefined || compare(position.value, below) < 0) &&
+        (!after || direction * comparePositions(position, after) > 0),
+    )
+    .sort((a, b) => direction * comparePositions(a, b))
+    .map(({ nanny }) => nanny);
+}
 
 /** Expects one nanny more than the limit when the list has a next page. */
 export function toNanniesPage(
@@ -17,4 +42,13 @@ export function toNanniesPage(
         },
       }
     : { nannies };
+}
+
+function comparePositions(a: NanniesCursor, b: NanniesCursor) {
+  return compare(a.value, b.value) || compare(a.id, b.id);
+}
+
+function compare(a: string | number, b: string | number) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }

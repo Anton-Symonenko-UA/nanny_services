@@ -2,12 +2,10 @@ import {
   EmailInUseError,
   WrongCredentialsError,
   type DataAccess,
-  type NanniesCursor,
   type NannyRecord,
   type User,
 } from "./dataAccess.ts";
-import { nanniesFilters } from "./nanniesFilters.ts";
-import { toNanniesPage } from "./nanniesPage.ts";
+import { applyFilter, toNanniesPage } from "./nanniesPage.ts";
 
 export function createInMemoryDataAccess(
   records: Record<string, NannyRecord>,
@@ -29,22 +27,13 @@ export function createInMemoryDataAccess(
 
   return {
     async getNanniesPage(query) {
-      const { limit, after } = query;
-      const { orderBy, descending, above, below } =
-        nanniesFilters[query.filter];
-      const direction = descending ? -1 : 1;
-      const found = nannies
-        .map((nanny) => ({ nanny, value: nanny[orderBy], id: nanny.id }))
-        .filter(
-          (position) =>
-            (above === undefined || compare(position.value, above) > 0) &&
-            (below === undefined || compare(position.value, below) < 0) &&
-            (!after || direction * comparePositions(position, after) > 0),
-        )
-        .sort((a, b) => direction * comparePositions(a, b))
-        .slice(0, limit + 1)
-        .map(({ nanny }) => nanny);
+      const { filter, limit, after } = query;
+      const found = applyFilter(nannies, filter, after).slice(0, limit + 1);
       return toNanniesPage(found, query);
+    },
+
+    async getNanniesByIds(nannyIds) {
+      return nannies.filter(({ id }) => nannyIds.includes(id));
     },
 
     observeUser(listener) {
@@ -96,13 +85,4 @@ export function createInMemoryDataAccess(
       favoritesListeners.forEach((report) => report());
     },
   };
-}
-
-function comparePositions(a: NanniesCursor, b: NanniesCursor) {
-  return compare(a.value, b.value) || compare(a.id, b.id);
-}
-
-function compare(a: string | number, b: string | number) {
-  if (a === b) return 0;
-  return a < b ? -1 : 1;
 }
