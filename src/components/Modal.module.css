@@ -1,0 +1,56 @@
+.backdrop {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: var(--space-sm);
+  background: var(--color-backdrop);
+}
+
+/* Auto margins center the modal and keep its top reachable on a low screen. */
+.modal {
+  position: relative;
+  width: min(566px, 100%);
+  margin: auto;
+  padding: clamp(24px, 8vw, 64px);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.modal:focus {
+  outline: none;
+}
+
+.close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+}
+
+.close:focus-visible {
+  outline-offset: 0;
+}
+
+.title {
+  padding-right: var(--space-sm);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  margin-top: 20px;
+  margin-bottom: 40px;
+  color: var(--color-text-muted);
+}

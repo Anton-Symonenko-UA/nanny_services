@@ -1,4 +1,10 @@
-import type { DataAccess, NanniesCursor, NannyRecord } from "./dataAccess.ts";
+import {
+  EmailInUseError,
+  type DataAccess,
+  type NanniesCursor,
+  type NannyRecord,
+  type User,
+} from "./dataAccess.ts";
 import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
 
@@ -9,6 +15,14 @@ export function createInMemoryDataAccess(
     id,
     ...record,
   }));
+  const accounts = new Map<string, User>();
+  const listeners = new Set<(user: User | null) => void>();
+  let currentUser: User | null = null;
+
+  function setCurrentUser(user: User | null) {
+    currentUser = user;
+    listeners.forEach((listener) => listener(user));
+  }
 
   return {
     async getNanniesPage(query) {
@@ -28,6 +42,24 @@ export function createInMemoryDataAccess(
         .slice(0, limit + 1)
         .map(({ nanny }) => nanny);
       return toNanniesPage(found, query);
+    },
+
+    observeUser(listener) {
+      listeners.add(listener);
+      listener(currentUser);
+      return () => listeners.delete(listener);
+    },
+
+    async register({ name, email }) {
+      const key = email.toLowerCase();
+      if (accounts.has(key)) throw new EmailInUseError();
+      const user = { id: `user-${accounts.size + 1}`, name };
+      accounts.set(key, user);
+      setCurrentUser(user);
+    },
+
+    async logOut() {
+      setCurrentUser(null);
     },
   };
 }

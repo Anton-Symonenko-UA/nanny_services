@@ -1,4 +1,15 @@
-import { initializeApp } from "firebase/app";
+import { FirebaseError, initializeApp } from "firebase/app";
+import {
+  browserLocalPersistence,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  initializeAuth,
+  onIdTokenChanged,
+  signOut,
+  updateProfile,
+  type Auth,
+  type User as FirebaseUser,
+} from "firebase/auth";
 import {
   endBefore,
   get,
@@ -14,7 +25,13 @@ import {
   type Database,
   type QueryConstraint,
 } from "firebase/database";
-import type { DataAccess, NanniesPageQuery, Nanny } from "./dataAccess.ts";
+import {
+  EmailInUseError,
+  type DataAccess,
+  type NanniesPageQuery,
+  type Nanny,
+  type User,
+} from "./dataAccess.ts";
 import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
 
@@ -30,6 +47,9 @@ export function createFirebaseDataAccess(
   timeoutMs = 10_000,
 ): DataAccess {
   let database: Database | undefined;
+  let auth: Auth | undefined;
+  let isRegistering = false;
+  const userListeners = new Set<(user: User | null) => void>();
 
   // Connecting on the first request keeps the rest of the site working when
   // the settings are missing or wrong.
@@ -41,6 +61,14 @@ export function createFirebaseDataAccess(
     // Skips the SDK's reconnection delay, which grows to 5 minutes.
     goOnline(database);
     return database;
+  }
+
+  function connectAuth() {
+    if (!settings.apiKey) throw new Error("The Firebase API key is not set");
+    auth ??= initializeAuth(initializeApp(settings), {
+      persistence: browserLocalPersistence,
+    });
+    return auth;
   }
 
   return {
@@ -56,7 +84,68 @@ export function createFirebaseDataAccess(
       if (nanniesFilters[pageQuery.filter].descending) nannies.reverse();
       return toNanniesPage(nannies, pageQuery);
     },
+
+    observeUser(listener) {
+      userListeners.add(listener);
+      let stop = () => {};
+      try {
+        // Unlike onAuthStateChanged, it also reports a name that is saved in
+        // another tab. The first report can wait for the check of a saved
+        // session, which the SDK limits in time.
+        stop = onIdTokenChanged(connectAuth(), (user) => {
+          if (!isRegistering) listener(toUser(user));
+        });
+      } catch (error) {
+        console.error(error);
+        listener(null);
+      }
+      return () => {
+        userListeners.delete(listener);
+        stop();
+      };
+    },
+
+    // The SDK limits the time of every request.
+    async register({ name, email, password }) {
+      const auth = connectAuth();
+      // The SDK reports the new user before the name is saved.
+      isRegistering = true;
+      try {
+        const { user } = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password,
+        );
+        try {
+          await updateProfile(user, { displayName: name });
+        } catch (error) {
+          // Without the account the same email can be registered again.
+          await deleteUser(user).catch(() => signOut(auth));
+          throw error;
+        }
+      } catch (error) {
+        const isEmailInUse =
+          error instanceof FirebaseError &&
+          error.code === "auth/email-already-in-use";
+        throw isEmailInUse ? new EmailInUseError() : error;
+      } finally {
+        isRegistering = false;
+        const user = toUser(auth.currentUser);
+        userListeners.forEach((listener) => listener(user));
+      }
+    },
+
+    async logOut() {
+      await signOut(connectAuth());
+    },
   };
+}
+
+function toUser(user: FirebaseUser | null): User | null {
+  // The name is missing when the page was closed during registration.
+  return (
+    user && { id: user.uid, name: user.displayName || user.email || "User" }
+  );
 }
 
 // The database sorts only in ascending order, so a descending page is read

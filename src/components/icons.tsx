@@ -47,6 +47,40 @@ export function ChevronDownIcon({ className }: { className?: string }) {
   );
 }
 
+export function CrossIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.5"
+        d="M5 5L19 19M19 5L5 19"
+      />
+    </svg>
+  );
+}
+
+const EYE_OUTLINE =
+  "M1.5 10C3.2 6.4 6.3 4.2 10 4.2C13.7 4.2 16.8 6.4 18.5 10C16.8 13.6 13.7 15.8 10 15.8C6.3 15.8 3.2 13.6 1.5 10Z";
+const EYE_PUPIL = "M12.5 10A2.5 2.5 0 1 1 7.5 10A2.5 2.5 0 1 1 12.5 10Z";
+
+/** An open eye, or a crossed-out one. */
+export function EyeIcon({ isOff }: { isOff: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+        d={EYE_OUTLINE + EYE_PUPIL + (isOff ? "M3 17L17 3" : "")}
+      />
+    </svg>
+  );
+}
+
 export function MapPinIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -81,9 +115,9 @@ export function StarIcon({ className }: { className?: string }) {
   );
 }
 
-export function UserIcon() {
+export function UserIcon({ size = 48 }: { size?: number }) {
   return (
-    <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M12 4C13.0609 4 14.0783 4.42143 14.8284 5.17157C15.5786 5.92172 16 6.93913 16 8C16 9.06087 15.5786 10.0783 14.8284 10.8284C14.0783 11.5786 13.0609 12 12 12C10.9391 12 9.92172 11.5786 9.17157 10.8284C8.42143 10.0783 8 9.06087 8 8C8 6.93913 8.42143 5.92172 9.17157 5.17157C9.92172 4.42143 10.9391 4 12 4ZM12 14C16.42 14 20 15.79 20 18V20H4V18C4 15.79 7.58 14 12 14Z"
