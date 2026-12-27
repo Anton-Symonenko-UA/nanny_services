@@ -1,0 +1,5 @@
+.container {
+  width: var(--container);
+  margin-inline: auto;
+  padding-block: var(--space-xl);
+}

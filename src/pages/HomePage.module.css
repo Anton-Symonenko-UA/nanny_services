@@ -1,0 +1,146 @@
+.page {
+  min-height: 100vh;
+  padding: var(--page-gutter);
+  background: var(--color-surface);
+}
+
+.hero {
+  --color-focus: var(--color-surface);
+
+  display: grid;
+  grid-template-columns: 677fr 699fr;
+  max-width: var(--hero-width);
+  min-height: clamp(600px, 100vh - 2 * var(--page-gutter), 736px);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.textSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(var(--header-height) + var(--space-md)) var(--space-sm)
+    var(--space-md) var(--hero-padding);
+}
+
+.headline {
+  max-width: 517px;
+  font-size: clamp(36px, 4.86vw, 70px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.slogan {
+  max-width: 517px;
+  margin-top: 28px;
+  font-size: clamp(20px, 1.95vw, 28px);
+  line-height: 1.07;
+  letter-spacing: -0.02em;
+}
+
+.getStarted {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: clamp(40px, 4.44vw, 64px);
+  padding: 17px 47px;
+  border: 1px solid var(--color-border-on-primary);
+  border-radius: var(--radius-lg);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.arrow {
+  transition: transform 0.2s;
+}
+
+.getStarted:hover .arrow,
+.getStarted:focus-visible .arrow {
+  transform: rotate(53deg);
+}
+
+.photoSide {
+  position: relative;
+}
+
+.photoSide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-photo-overlay);
+}
+
+.photo {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.badge {
+  position: absolute;
+  z-index: 1;
+  right: clamp(16px, 3.47vw, 50px);
+  bottom: clamp(16px, 3.47vw, 50px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: clamp(16px, 2.22vw, 32px);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.badgeIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.badgeText {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.badgeLabel {
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.badgeValue {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .textSide {
+    padding: calc(var(--header-height) + 40px) var(--hero-padding) 40px;
+  }
+
+  .headline {
+    font-size: clamp(36px, 10.5vw, 64px);
+  }
+
+  .photoSide {
+    height: clamp(300px, 75vw, 480px);
+  }
+}
