@@ -71,8 +71,15 @@ export function Modal({
   }, []);
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    // Escape can also cancel the text composition of an input method.
-    if (event.key === "Escape" && !event.isComposing) close();
+    // Escape can also cancel the text composition of an input method, or close
+    // an open list inside the modal, which then prevents the default.
+    if (
+      event.key === "Escape" &&
+      !event.isComposing &&
+      !event.defaultPrevented
+    ) {
+      close();
+    }
     if (event.key === "Tab") keepFocusInside(event, modalRef.current);
   });
 

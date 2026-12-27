@@ -1,0 +1,16 @@
+.photo,
+.placeholder {
+  flex: none;
+  border-radius: 15px;
+  background: var(--color-page);
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-label);
+}

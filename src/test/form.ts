@@ -11,9 +11,14 @@ export async function fillFields(values: Record<string, string>) {
   }
 }
 
+/** The list of a dropdown has the same label as its control. */
+export function fieldOf(label: string) {
+  return screen.getByLabelText(label, { selector: ":not([role=listbox])" });
+}
+
 /** The message that a screen reader announces together with the field. */
 export function messageOf(label: string) {
-  const field = screen.getByLabelText(label);
+  const field = fieldOf(label);
   const id = field.getAttribute("aria-describedby");
   const message = id ? document.getElementById(id)?.textContent : undefined;
   expect(field.getAttribute("aria-invalid")).toBe(String(Boolean(message)));

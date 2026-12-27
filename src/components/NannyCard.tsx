@@ -1,12 +1,21 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Nanny, Review } from "../data/dataAccess.ts";
+import { AppointmentForm } from "./AppointmentForm.tsx";
 import { HeartButton } from "./HeartButton.tsx";
-import { MapPinIcon, StarIcon, UserIcon } from "./icons.tsx";
+import { MapPinIcon, StarIcon } from "./icons.tsx";
+import { Modal } from "./Modal.tsx";
 import styles from "./NannyCard.module.css";
+import { NannyPhoto } from "./NannyPhoto.tsx";
 
 export function NannyCard({ nanny }: { nanny: Nanny }) {
   const nameId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
+  const appointmentRef = useRef<HTMLButtonElement>(null);
+
+  function closeAppointment() {
+    setIsAppointmentOpen(false);
+  }
 
   return (
     <article className={styles.card} aria-labelledby={nameId}>
@@ -50,7 +59,17 @@ export function NannyCard({ nanny }: { nanny: Nanny }) {
         </dl>
         <p className={styles.about}>{nanny.about}</p>
         {isExpanded ? (
-          <Reviews nannyName={nanny.name} reviews={nanny.reviews} />
+          <>
+            <Reviews nannyName={nanny.name} reviews={nanny.reviews} />
+            <button
+              ref={appointmentRef}
+              className={styles.appointment}
+              type="button"
+              onClick={() => setIsAppointmentOpen(true)}
+            >
+              Make an appointment
+            </button>
+          </>
         ) : (
           <button
             className={styles.readMore}
@@ -61,33 +80,24 @@ export function NannyCard({ nanny }: { nanny: Nanny }) {
           </button>
         )}
       </div>
+      {isAppointmentOpen && (
+        <Modal
+          title="Make an appointment with a babysitter"
+          text="Arranging a meeting with a caregiver for your child is the first step to creating a safe and comfortable environment. Fill out the form below so we can match you with the perfect care partner."
+          returnFocusTo={[appointmentRef]}
+          onClose={closeAppointment}
+        >
+          <AppointmentForm nanny={nanny} onSuccess={closeAppointment} />
+        </Modal>
+      )}
     </article>
   );
 }
 
 function Avatar({ name, url }: { name: string; url: string }) {
-  const [hasFailed, setHasFailed] = useState(false);
-
   return (
     <div className={styles.avatar}>
-      {hasFailed ? (
-        <span
-          className={styles.placeholder}
-          role="img"
-          aria-label={`No photo of ${name}`}
-        >
-          <UserIcon />
-        </span>
-      ) : (
-        <img
-          className={styles.photo}
-          src={url}
-          width="96"
-          height="96"
-          alt={`Photo of ${name}`}
-          onError={() => setHasFailed(true)}
-        />
-      )}
+      <NannyPhoto name={name} url={url} size={96} />
       <span className={styles.dot} />
     </div>
   );

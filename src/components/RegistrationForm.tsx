@@ -9,8 +9,8 @@ import {
 import { AuthForm } from "./AuthForm.tsx";
 import { emailRule } from "./emailRule.ts";
 import { FormField } from "./FormField.tsx";
+import { nameRule } from "./nameRule.ts";
 
-const NAME_MESSAGE = "Enter a name from 2 to 50 characters.";
 const PASSWORD_MESSAGE = "Enter a password of at least 6 characters.";
 const EMAIL_IN_USE_MESSAGE =
   "This email is already registered. Log in, or use another email.";
@@ -18,11 +18,7 @@ const FAILURE_MESSAGE =
   "Could not register. Check your connection and try again.";
 
 const schema = object({
-  name: string()
-    .trim()
-    .required(NAME_MESSAGE)
-    .min(2, NAME_MESSAGE)
-    .max(50, NAME_MESSAGE),
+  name: nameRule,
   email: emailRule,
   password: string().required(PASSWORD_MESSAGE).min(6, PASSWORD_MESSAGE),
 });
