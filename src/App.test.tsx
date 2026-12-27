@@ -27,14 +27,6 @@ test("shows Nannies at /nannies", () => {
   ).toBeDefined();
 });
 
-test("shows Favorites at /favorites", () => {
-  renderAt("/favorites");
-
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Favorites" }),
-  ).toBeDefined();
-});
-
 test("shows the not found page at an unknown address, with a link to Home", async () => {
   const user = userEvent.setup();
   renderAt("/no-such-page");

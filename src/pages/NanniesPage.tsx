@@ -1,24 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Dropdown } from "../components/Dropdown.tsx";
-import { NannyCard } from "../components/NannyCard.tsx";
+import { LoadError } from "../components/LoadError.tsx";
+import { NanniesFilterDropdown } from "../components/NanniesFilterDropdown.tsx";
+import { ListMessage, LoadMore, NannyList } from "../components/NannyList.tsx";
 import { useDataAccess, type NanniesPage as Page } from "../data/dataAccess.ts";
-import { nanniesFilters, type NanniesFilter } from "../data/nanniesFilters.ts";
-import styles from "./NanniesPage.module.css";
+import type { NanniesFilter } from "../data/nanniesFilters.ts";
+import type { LoadStatus } from "../data/loadStatus.ts";
+import { PAGE_SIZE } from "../data/nanniesPage.ts";
 
-const PAGE_SIZE = 3;
 const EMPTY_LIST: Page = { nannies: [] };
-
-const filterOptions = Object.entries(nanniesFilters).map(
-  ([value, { label }]) => ({ value: value as NanniesFilter, label }),
-);
-
-type Status = "loading" | "failed" | "loaded";
 
 export function NanniesPage() {
   const dataAccess = useDataAccess();
   const [list, setList] = useState(EMPTY_LIST);
-  const [status, setStatus] = useState<Status>("loading");
+  const [status, setStatus] = useState<LoadStatus>("loading");
   // Every new request object, equal or not, sends a new database query.
   const [request, setRequest] = useState<{
     filter: NanniesFilter;
@@ -89,46 +84,18 @@ export function NanniesPage() {
   return (
     <main>
       <h1 className="visually-hidden">Nannies</h1>
-      <div className={styles.filters}>
-        <Dropdown
-          label="Filters"
-          options={filterOptions}
-          value={request.filter}
-          onChange={changeFilter}
-        />
-      </div>
+      <NanniesFilterDropdown value={request.filter} onChange={changeFilter} />
       <section ref={resultsRef} tabIndex={-1} aria-label="Search results">
         {status === "loading" && list.nannies.length === 0 && (
-          <p className={styles.message} role="status">
-            Loading nannies...
-          </p>
+          <ListMessage>Loading nannies...</ListMessage>
         )}
         {status === "failed" && list.nannies.length === 0 && (
-          <div className={styles.message} role="alert">
-            <p>Could not load nannies. Check your connection and try again.</p>
-            <button
-              className={styles.button}
-              type="button"
-              onClick={retryFirstPage}
-            >
-              Try again
-            </button>
-          </div>
+          <LoadError subject="nannies" onRetry={retryFirstPage} />
         )}
         {status === "loaded" && list.nannies.length === 0 && (
-          <p className={styles.message} role="status">
-            No nannies found
-          </p>
+          <ListMessage>No nannies found</ListMessage>
         )}
-        {list.nannies.length > 0 && (
-          <ul className={styles.list} ref={listRef}>
-            {list.nannies.map((nanny) => (
-              <li key={nanny.id} tabIndex={-1}>
-                <NannyCard nanny={nanny} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <NannyList nannies={list.nannies} ref={listRef} />
       </section>
       <p className="visually-hidden" aria-live="polite">
         {list.nannies.length > PAGE_SIZE &&
@@ -139,23 +106,18 @@ export function NanniesPage() {
           "Loading more nannies..."}
       </p>
       {list.nextCursor && (
-        <div className={styles.more}>
-          {status === "failed" && (
-            <p role="alert">
-              Could not load more nannies. Check your connection and try again.
-            </p>
-          )}
-          {/* The disabled attribute would take the keyboard focus away. */}
-          <button
-            ref={moreButtonRef}
-            className={styles.button}
-            type="button"
-            aria-disabled={status === "loading"}
-            onClick={status === "loading" ? undefined : load}
-          >
-            {status === "failed" ? "Try again" : "Load more"}
-          </button>
-        </div>
+        <LoadMore
+          ref={moreButtonRef}
+          // The disabled attribute would take the keyboard focus away.
+          aria-disabled={status === "loading"}
+          onClick={status === "loading" ? undefined : load}
+          error={
+            status === "failed" &&
+            "Could not load more nannies. Check your connection and try again."
+          }
+        >
+          {status === "failed" ? "Try again" : "Load more"}
+        </LoadMore>
       )}
     </main>
   );

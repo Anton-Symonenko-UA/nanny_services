@@ -46,9 +46,71 @@ export interface NanniesPage {
   nextCursor?: NanniesCursor;
 }
 
+export interface User {
+  id: string;
+  /** Never empty. */
+  name: string;
+}
+
+/** Null for a guest, and undefined until the user is known. */
+export type CurrentUser = User | null | undefined;
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+export interface Registration extends Credentials {
+  name: string;
+}
+
+export class EmailInUseError extends Error {}
+
+export class WrongCredentialsError extends Error {}
+
 export interface DataAccess {
   /** Rejects when the database cannot be reached; never stays pending. */
   getNanniesPage(query: NanniesPageQuery): Promise<NanniesPage>;
+  /**
+   * Leaves out the IDs without a nanny; the order is not defined. Rejects when
+   * the database cannot be reached; never stays pending.
+   */
+  getNanniesByIds(nannyIds: readonly string[]): Promise<Nanny[]>;
+  /**
+   * Reports the current user, or null for a guest, when it becomes known and
+   * after every change. Returns a function that stops the reports.
+   */
+  observeUser(listener: (user: User | null) => void): () => void;
+  /**
+   * Creates an account and logs in. Observers see the user with the name.
+   * Rejects with EmailInUseError when the email has an account.
+   */
+  register(registration: Registration): Promise<void>;
+  /**
+   * Rejects with WrongCredentialsError when the email has no account or the
+   * password is wrong, without saying which one.
+   */
+  logIn(credentials: Credentials): Promise<void>;
+  logOut(): Promise<void>;
+  /**
+   * Reports the IDs of the user's favorites when they become known and after
+   * every change. Calls onError when they cannot be read or do not arrive in
+   * time; a later report can still follow. Returns a function that stops both.
+   */
+  observeFavorites(
+    userId: string,
+    listener: (nannyIds: ReadonlySet<string>) => void,
+    onError: (error: unknown) => void,
+  ): () => void;
+  /**
+   * Adds a nanny to the user's favorites, or removes a saved one. Observers
+   * see the result before the promise settles. Never stays pending.
+   */
+  setFavorite(
+    userId: string,
+    nannyId: string,
+    isFavorite: boolean,
+  ): Promise<void>;
 }
 
 export const DataAccessContext = createContext<DataAccess | null>(null);

@@ -5,6 +5,17 @@
     "nannies": {
       ".read": true,
       ".indexOn": ["name", "price_per_hour", "rating"]
+    },
+    "users": {
+      "$uid": {
+        "favorites": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$nannyId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.val() === true && root.child('nannies').child($nannyId).exists()"
+          }
+        }
+      }
     }
   }
 }

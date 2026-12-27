@@ -1,0 +1,32 @@
+.heart {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.heart[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+.heart:not([aria-pressed]) {
+  opacity: 0.3;
+}
+
+.heart[aria-disabled="true"] {
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .heart {
+    top: 6px;
+    right: 6px;
+  }
+}
