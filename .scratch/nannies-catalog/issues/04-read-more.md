@@ -4,15 +4,15 @@
 
 **Blocked by:** nannies-catalog/01
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/nannies-catalog/spec.md`
 
-- [ ] "Read more" shows every review with the reviewer's initial, name, rating and comment
-- [ ] "Read more" disappears after the card is expanded, as in the design
-- [ ] Several cards can be open at the same time
-- [ ] Keyboard focus is not lost when the button disappears
-- [ ] Tests cover opening one card and opening two cards
+- [x] "Read more" shows every review with the reviewer's initial, name, rating and comment
+- [x] "Read more" disappears after the card is expanded, as in the design
+- [x] Several cards can be open at the same time
+- [x] Keyboard focus is not lost when the button disappears
+- [x] Tests cover opening one card and opening two cards
 
 ## Verify
 
