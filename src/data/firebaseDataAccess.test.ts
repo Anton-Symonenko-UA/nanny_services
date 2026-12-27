@@ -50,6 +50,40 @@ test("Nannies shows an error when the database does not answer in time", async (
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 });
 
+test.each([
+  ["the settings are missing", undefined],
+  ["the database does not answer in time", "http://127.0.0.1:1?ns=test"],
+])("favorites report an error when %s", async (_name, databaseURL) => {
+  const dataAccess = createFirebaseDataAccess(
+    { apiKey: undefined, databaseURL },
+    50,
+  );
+  const listener = vi.fn();
+
+  const error = await new Promise((resolve) => {
+    dataAccess.observeFavorites("user-1", listener, resolve);
+  });
+
+  expect(error).toBeInstanceOf(Error);
+  expect(listener).not.toHaveBeenCalled();
+  await expect(
+    dataAccess.setFavorite("user-1", "nanny-01", true),
+  ).rejects.toBeInstanceOf(Error);
+});
+
+test("stopped favorites do not report a missing answer", async () => {
+  const onError = vi.fn();
+  const stop = createFirebaseDataAccess(
+    { apiKey: undefined, databaseURL: "http://127.0.0.1:1?ns=test" },
+    20,
+  ).observeFavorites("user-1", vi.fn(), onError);
+
+  stop();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  expect(onError).not.toHaveBeenCalled();
+});
+
 /** Answers the SDK's requests like Firebase Authentication. */
 function stubAuthServer() {
   const names = new Map<string, string | undefined>();
