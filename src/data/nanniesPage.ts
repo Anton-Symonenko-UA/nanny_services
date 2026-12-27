@@ -6,6 +6,9 @@ import type {
 } from "./dataAccess.ts";
 import { nanniesFilters, type NanniesFilter } from "./nanniesFilters.ts";
 
+/** "Load more" shows this many nannies more. */
+export const PAGE_SIZE = 3;
+
 /** Filters and orders the nannies like a database query of the catalog. */
 export function applyFilter(
   nannies: Nanny[],

@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Dropdown } from "../components/Dropdown.tsx";
 import { LoadError } from "../components/LoadError.tsx";
+import { NanniesFilterDropdown } from "../components/NanniesFilterDropdown.tsx";
 import { NannyCard } from "../components/NannyCard.tsx";
 import styles from "../components/NannyList.module.css";
 import { useDataAccess, type NanniesPage as Page } from "../data/dataAccess.ts";
-import { nanniesFilters, type NanniesFilter } from "../data/nanniesFilters.ts";
+import type { NanniesFilter } from "../data/nanniesFilters.ts";
+import { PAGE_SIZE } from "../data/nanniesPage.ts";
 
-const PAGE_SIZE = 3;
 const EMPTY_LIST: Page = { nannies: [] };
-
-const filterOptions = Object.entries(nanniesFilters).map(
-  ([value, { label }]) => ({ value: value as NanniesFilter, label }),
-);
 
 type Status = "loading" | "failed" | "loaded";
 
@@ -90,14 +86,7 @@ export function NanniesPage() {
   return (
     <main>
       <h1 className="visually-hidden">Nannies</h1>
-      <div className={styles.filters}>
-        <Dropdown
-          label="Filters"
-          options={filterOptions}
-          value={request.filter}
-          onChange={changeFilter}
-        />
-      </div>
+      <NanniesFilterDropdown value={request.filter} onChange={changeFilter} />
       <section ref={resultsRef} tabIndex={-1} aria-label="Search results">
         {status === "loading" && list.nannies.length === 0 && (
           <p className={styles.message} role="status">

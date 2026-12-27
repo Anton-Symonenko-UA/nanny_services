@@ -4,7 +4,10 @@ import { toast } from "react-hot-toast";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import seed from "../../database/nannies.json";
 import type { DataAccess } from "../data/dataAccess.ts";
-import { createDataAccessWithUser } from "../test/account.ts";
+import {
+  createDataAccessWithFavorites,
+  createDataAccessWithUser,
+} from "../test/account.ts";
 import { header } from "../test/header.ts";
 import { findHeart, heartState, holdWrites } from "../test/heart.ts";
 import { cardNames, findCardNames } from "../test/nanniesPage.ts";
@@ -22,15 +25,6 @@ afterEach(() => {
   // Toasts live outside of React.
   toast.remove();
 });
-
-/** A logged-in user who saved these nannies. */
-async function createDataAccessWithFavorites(...nannyIds: string[]) {
-  const dataAccess = await createDataAccessWithUser(seed);
-  for (const nannyId of nannyIds) {
-    await dataAccess.setFavorite("user-1", nannyId, true);
-  }
-  return dataAccess;
-}
 
 test("shows only the saved nannies by name", async () => {
   renderAt(

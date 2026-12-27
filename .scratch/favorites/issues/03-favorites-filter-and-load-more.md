@@ -8,12 +8,12 @@
 
 **Spec:** `.scratch/favorites/spec.md`
 
-- [ ] The same seven options give the same order as in the catalog, including equal values
-- [ ] Three cards are shown at first; "Load more" shows three more and disappears at the end
-- [ ] A change of option shows the first three results again
-- [ ] After a removal, the next saved card fills the visible portion
-- [ ] A filter with no matches shows "No nannies found", which differs from the message for no favorites
-- [ ] Tests cover order, paging, reset, removal and both empty messages
+- [x] The same seven options give the same order as in the catalog, including equal values
+- [x] Three cards are shown at first; "Load more" shows three more and disappears at the end
+- [x] A change of option shows the first three results again
+- [x] After a removal, the next saved card fills the visible portion
+- [x] A filter with no matches shows "No nannies found", which differs from the message for no favorites
+- [x] Tests cover order, paging, reset, removal and both empty messages
 
 ## Verify
 

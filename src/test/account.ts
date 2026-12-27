@@ -1,3 +1,4 @@
+import seed from "../../database/nannies.json";
 import type { NannyRecord } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
 
@@ -19,5 +20,14 @@ export async function createDataAccessWithAccount(
 ) {
   const dataAccess = await createDataAccessWithUser(records);
   await dataAccess.logOut();
+  return dataAccess;
+}
+
+/** A logged-in user who saved these nannies of the seed. */
+export async function createDataAccessWithFavorites(...nannyIds: string[]) {
+  const dataAccess = await createDataAccessWithUser(seed);
+  for (const nannyId of nannyIds) {
+    await dataAccess.setFavorite("user-1", nannyId, true);
+  }
   return dataAccess;
 }
