@@ -52,13 +52,18 @@ export interface User {
   name: string;
 }
 
-export interface Registration {
-  name: string;
+export interface Credentials {
   email: string;
   password: string;
 }
 
+export interface Registration extends Credentials {
+  name: string;
+}
+
 export class EmailInUseError extends Error {}
+
+export class WrongCredentialsError extends Error {}
 
 export interface DataAccess {
   /** Rejects when the database cannot be reached; never stays pending. */
@@ -73,6 +78,11 @@ export interface DataAccess {
    * Rejects with EmailInUseError when the email has an account.
    */
   register(registration: Registration): Promise<void>;
+  /**
+   * Rejects with WrongCredentialsError when the email has no account or the
+   * password is wrong, without saying which one.
+   */
+  logIn(credentials: Credentials): Promise<void>;
   logOut(): Promise<void>;
 }
 

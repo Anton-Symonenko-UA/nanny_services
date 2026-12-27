@@ -1,5 +1,6 @@
 import {
   EmailInUseError,
+  WrongCredentialsError,
   type DataAccess,
   type NanniesCursor,
   type NannyRecord,
@@ -15,7 +16,7 @@ export function createInMemoryDataAccess(
     id,
     ...record,
   }));
-  const accounts = new Map<string, User>();
+  const accounts = new Map<string, { user: User; password: string }>();
   const listeners = new Set<(user: User | null) => void>();
   let currentUser: User | null = null;
 
@@ -50,12 +51,18 @@ export function createInMemoryDataAccess(
       return () => listeners.delete(listener);
     },
 
-    async register({ name, email }) {
+    async register({ name, email, password }) {
       const key = email.toLowerCase();
       if (accounts.has(key)) throw new EmailInUseError();
       const user = { id: `user-${accounts.size + 1}`, name };
-      accounts.set(key, user);
+      accounts.set(key, { user, password });
       setCurrentUser(user);
+    },
+
+    async logIn({ email, password }) {
+      const account = accounts.get(email.toLowerCase());
+      if (account?.password !== password) throw new WrongCredentialsError();
+      setCurrentUser(account.user);
     },
 
     async logOut() {

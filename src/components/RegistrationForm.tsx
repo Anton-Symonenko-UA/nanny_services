@@ -6,11 +6,11 @@ import {
   useDataAccess,
   type Registration,
 } from "../data/dataAccess.ts";
+import { emailRule } from "./emailRule.ts";
 import styles from "./Form.module.css";
 import { FormField } from "./FormField.tsx";
 
 const NAME_MESSAGE = "Enter a name from 2 to 50 characters.";
-const EMAIL_MESSAGE = "Enter a valid email, for example name@example.com.";
 const PASSWORD_MESSAGE = "Enter a password of at least 6 characters.";
 const EMAIL_IN_USE_MESSAGE =
   "This email is already registered. Log in, or use another email.";
@@ -23,12 +23,7 @@ const schema = object({
     .required(NAME_MESSAGE)
     .min(2, NAME_MESSAGE)
     .max(50, NAME_MESSAGE),
-  email: string()
-    .trim()
-    .required(EMAIL_MESSAGE)
-    .email(EMAIL_MESSAGE)
-    // The rule above accepts a domain without a dot, but Firebase rejects it.
-    .matches(/\.[^.@]+$/, EMAIL_MESSAGE),
+  email: emailRule,
   password: string().required(PASSWORD_MESSAGE).min(6, PASSWORD_MESSAGE),
 });
 

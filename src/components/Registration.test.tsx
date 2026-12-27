@@ -12,6 +12,7 @@ import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
 import {
   fillAndSubmit,
   header,
+  messageOf,
   openRegistration,
 } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
@@ -36,15 +37,6 @@ test("logs in after registration and shows the trimmed name in the header", asyn
 const nameMessage = "Enter a name from 2 to 50 characters.";
 const emailMessage = "Enter a valid email, for example name@example.com.";
 const passwordMessage = "Enter a password of at least 6 characters.";
-
-/** The message that a screen reader announces together with the field. */
-function messageOf(label: string) {
-  const field = screen.getByLabelText(label);
-  const id = field.getAttribute("aria-describedby");
-  const message = id ? document.getElementById(id)?.textContent : undefined;
-  expect(field.getAttribute("aria-invalid")).toBe(String(Boolean(message)));
-  return message;
-}
 
 test.each([
   ["Name", { name: "" }, nameMessage],

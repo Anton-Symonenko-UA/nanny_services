@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { expect } from "vitest";
 
 export function header() {
   return within(screen.getByRole("banner"));
@@ -22,4 +23,13 @@ export async function fillAndSubmit({
     if (value) await userEvent.type(field, value);
   }
   await userEvent.click(screen.getByRole("button", { name: "Sign Up" }));
+}
+
+/** The message that a screen reader announces together with the field. */
+export function messageOf(label: string) {
+  const field = screen.getByLabelText(label);
+  const id = field.getAttribute("aria-describedby");
+  const message = id ? document.getElementById(id)?.textContent : undefined;
+  expect(field.getAttribute("aria-invalid")).toBe(String(Boolean(message)));
+  return message;
 }

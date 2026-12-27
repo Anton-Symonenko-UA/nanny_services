@@ -2,6 +2,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { deleteApp, getApps } from "firebase/app";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fillAndSubmitLogIn, openLogIn } from "../test/login.ts";
 import {
   fillAndSubmit,
   header,
@@ -55,9 +56,12 @@ test("Nannies shows an error when the database does not answer in time", async (
 /** Answers the SDK's requests like Firebase Authentication. */
 function stubAuthServer() {
   const names = new Map<string, string | undefined>();
+  const passwords = new Map<string, string | undefined>();
   const server = {
     /** Called before a name is saved. */
     beforeUpdate: async () => {},
+    /** When set, a login fails with this code. */
+    logInError: undefined as string | undefined,
   };
 
   function tokens(email: string) {
@@ -77,6 +81,15 @@ function stubAuthServer() {
       const email = body.email ?? "";
       if (names.has(email)) throw new Error("EMAIL_EXISTS");
       names.set(email, undefined);
+      passwords.set(email, body.password);
+      return tokens(email);
+    }
+    if (method === "signInWithPassword") {
+      const email = body.email ?? "";
+      if (server.logInError) throw new Error(server.logInError);
+      if (!names.has(email) || passwords.get(email) !== body.password) {
+        throw new Error("INVALID_LOGIN_CREDENTIALS");
+      }
       return tokens(email);
     }
     const payload = body.idToken?.split(".")[1] ?? "";
@@ -223,4 +236,65 @@ test("a refresh keeps the session and does not show the guest buttons", async ()
   expect(header().queryByRole("button", { name: "Registration" })).toBeNull();
   expect(await header().findByText("Olena Bondar")).toBeDefined();
   expect(wasGuest).toBe(false);
+});
+
+/** Renders the application for a guest who has an account. */
+async function renderWithAccount() {
+  renderAt("/", createFirebaseDataAccess(newProject()));
+  await header().findByRole("button", { name: "Registration" });
+  await openRegistration();
+  await fillAndSubmit();
+  await userEvent.click(
+    await header().findByRole("button", { name: "Log out" }),
+  );
+  await header().findByRole("button", { name: "Log In" });
+}
+
+test("logs in with the saved name, and moves the focus to it", async () => {
+  stubAuthServer();
+  await renderWithAccount();
+  await openLogIn();
+
+  await fillAndSubmitLogIn();
+
+  expect(await header().findByText("Olena Bondar")).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement?.textContent).toBe("Olena Bondar");
+
+  await userEvent.click(header().getByRole("button", { name: "Log out" }));
+  const logIn = await header().findByRole("button", { name: "Log In" });
+  expect(document.activeElement).toBe(logIn);
+});
+
+// Without the protection against email enumeration Firebase separates a wrong
+// email from a wrong password.
+test.each([
+  ["INVALID_LOGIN_CREDENTIALS", "Wrong email or password."],
+  ["EMAIL_NOT_FOUND", "Wrong email or password."],
+  ["INVALID_PASSWORD", "Wrong email or password."],
+  ["INVALID_EMAIL", "Wrong email or password."],
+  ["TOO_MANY_ATTEMPTS_TRY_LATER", "Could not log in."],
+  ["USER_DISABLED", "Could not log in."],
+])("explains the login error %s", async (code, message) => {
+  const server = stubAuthServer();
+  server.logInError = code;
+  renderAt("/", createFirebaseDataAccess(newProject()));
+  await header().findByRole("button", { name: "Log In" });
+  await openLogIn();
+
+  await fillAndSubmitLogIn();
+
+  expect((await screen.findByRole("alert")).textContent).toContain(message);
+});
+
+test("a login without a connection fails with a general message", async () => {
+  renderAt("/", createFirebaseDataAccess(newProject()));
+  await header().findByRole("button", { name: "Log In" });
+  await openLogIn();
+
+  await fillAndSubmitLogIn();
+
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Could not log in.",
+  );
 });
