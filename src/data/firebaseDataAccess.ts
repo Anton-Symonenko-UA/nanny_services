@@ -24,9 +24,10 @@ import {
   orderByKey,
   query,
   ref,
-  set,
+  runTransaction,
   startAfter,
   type Database,
+  type DatabaseReference,
   type QueryConstraint,
 } from "firebase/database";
 import {
@@ -54,6 +55,12 @@ class TimeoutError extends Error {}
 
 type Bound = [value: string | number, key?: string];
 
+interface FavoriteWrite {
+  /** What the user waits for. Missing when the time is over. */
+  choice: { isFavorite: boolean } | undefined;
+  finished: Promise<void>;
+}
+
 export interface FirebaseSettings {
   apiKey: string | undefined;
   databaseURL: string | undefined;
@@ -70,6 +77,9 @@ export function createFirebaseDataAccess(
   // name nor delete.
   const unfinishedEmails = new Set<string>();
   const userListeners = new Set<(user: User | null) => void>();
+  // The running writes by the path of the favorite. A new choice joins the
+  // write of an earlier one that did not finish in time.
+  const favoriteWrites = new Map<string, FavoriteWrite>();
 
   // Connecting on the first request keeps the rest of the site working when
   // the settings are missing or wrong.
@@ -225,18 +235,92 @@ export function createFirebaseDataAccess(
 
     async setFavorite(userId, nannyId, isFavorite) {
       const favorite = ref(connect(), `users/${userId}/favorites/${nannyId}`);
+      const key = favorite.toString();
+      const choice = { isFavorite };
+      let write = favoriteWrites.get(key);
+      if (write) {
+        write.choice = choice;
+      } else {
+        write = startFavoriteWrite(favorite, choice, () =>
+          favoriteWrites.delete(key),
+        );
+        favoriteWrites.set(key, write);
+      }
       try {
-        await rejectAfter(timeoutMs, set(favorite, isFavorite || null));
-      } catch (error) {
-        if (error instanceof TimeoutError) {
-          // The SDK cannot cancel the write, and would send it after a
-          // reconnection. The opposite one follows it and undoes it.
-          set(favorite, !isFavorite || null).catch(() => {});
-        }
-        throw error;
+        await rejectAfter(timeoutMs, write.finished);
+      } finally {
+        // The SDK cannot cancel a write. Without a choice it is undone.
+        if (write.choice === choice) write.choice = undefined;
       }
     },
   };
+}
+
+/**
+ * Writes the choice. When its time is over, a write that has not reached the
+ * database is given up, and a late one is undone, but only while the database
+ * still has the value that this page wrote.
+ */
+function startFavoriteWrite(
+  favorite: DatabaseReference,
+  choice: FavoriteWrite["choice"],
+  onFinish: () => void,
+) {
+  const write: FavoriteWrite = { choice, finished: Promise.resolve() };
+  // What this page wrote, and what the database had before.
+  let written: { before: boolean; after: boolean } | undefined;
+
+  function nextValue(stored: boolean) {
+    if (write.choice) return write.choice.isFavorite;
+    return written?.after === stored ? written.before : undefined;
+  }
+
+  async function run() {
+    for (;;) {
+      const attempt = { before: false, after: false };
+      const isCommitted = await runTransaction(
+        favorite,
+        // The SDK calls it again when the database has another value.
+        (value: unknown) => {
+          attempt.before = value === true;
+          const after = nextValue(attempt.before);
+          if (after === undefined) return undefined;
+          attempt.after = after;
+          return after || null;
+        },
+        // Observers must not see a write that can still be given up.
+        { applyLocally: false },
+      ).then(
+        ({ committed }) => committed,
+        (error: unknown) => {
+          // The connection was lost before the answer, so the result is not
+          // known. The next attempt waits for a new connection.
+          if (error instanceof Error && error.message === "disconnect") {
+            return undefined;
+          }
+          throw error;
+        },
+      );
+
+      if (isCommitted) {
+        const { before, after } = attempt;
+        written = {
+          before: written?.after === before ? written.before : before,
+          after,
+        };
+      }
+      if (write.choice) {
+        if (isCommitted && attempt.after === write.choice.isFavorite) return;
+      } else if (isCommitted === false || !written) {
+        return;
+      } else if (isCommitted && written.before === written.after) {
+        return;
+      }
+    }
+  }
+
+  write.finished = run().finally(onFinish);
+  return write;
 }
 
 function hasCode(error: unknown, codes: string[]) {
