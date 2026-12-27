@@ -6,6 +6,11 @@
   --color-text-muted: rgb(17 16 28 / 50%);
   --color-border-on-primary: rgb(251 251 251 / 40%);
   --color-photo-overlay: rgb(18 20 23 / 60%);
+  --color-label: #8a8a89;
+  --color-border-primary: rgb(16 57 49 / 20%);
+  --color-separator: rgb(17 16 28 / 20%);
+  --color-star: #ffc531;
+  --color-green: #38cd3e;
   --color-focus: var(--color-primary);
 
   --font-family:
@@ -29,5 +34,6 @@
 
   --radius-sm: 13px;
   --radius-md: 20px;
+  --radius-card: 24px;
   --radius-lg: 30px;
 }

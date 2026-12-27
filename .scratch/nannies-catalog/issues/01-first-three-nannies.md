@@ -4,20 +4,20 @@
 
 **Blocked by:** foundation/02
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/nannies-catalog/spec.md`
 
-- [ ] The seed file has 28 nannies with keys `nanny-01` to `nanny-28`, in source order, with unchanged values
-- [ ] The rules file allows public reads of nannies, denies everything else, and has indexes on `name`, `price_per_hour` and `rating`
-- [ ] The data access module is the only code that uses the Firebase SDK
-- [ ] The required environment variables are listed by name in `.env.example`
-- [ ] The page shows three cards ordered by name
-- [ ] A card shows photo, name, location, rating, price, age, experience, kids' age, characters, education and description
-- [ ] Age is calculated in full years from `birthday`
-- [ ] A photo that does not load is replaced by a placeholder
-- [ ] Loading and error states are visible, and the error state has a retry button
-- [ ] Tests use the in-memory data access module and cover cards, age, error and retry
+- [x] The seed file has 28 nannies with keys `nanny-01` to `nanny-28`, in source order, with unchanged values
+- [x] The rules file allows public reads of nannies, denies everything else, and has indexes on `name`, `price_per_hour` and `rating`
+- [x] The data access module is the only code that uses the Firebase SDK
+- [x] The required environment variables are listed by name in `.env.example`
+- [x] The page shows three cards ordered by name
+- [x] A card shows photo, name, location, rating, price, age, experience, kids' age, characters, education and description
+- [x] Age is calculated in full years from `birthday`
+- [x] A photo that does not load is replaced by a placeholder
+- [x] Loading and error states are visible, and the error state has a retry button
+- [x] Tests use the in-memory data access module and cover cards, age, error and retry
 
 ## Owner steps
 
