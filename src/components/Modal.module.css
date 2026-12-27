@@ -37,6 +37,11 @@
   color: inherit;
 }
 
+.close[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .close:focus-visible {
   outline-offset: 0;
 }

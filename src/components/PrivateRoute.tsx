@@ -1,9 +1,8 @@
 import { Navigate, Outlet } from "react-router";
-import type { User } from "../data/dataAccess.ts";
+import type { CurrentUser } from "../data/dataAccess.ts";
 
 interface PrivateRouteProps {
-  /** Undefined until the user is known. */
-  user: User | null | undefined;
+  user: CurrentUser;
 }
 
 /** Shows the nested routes to a logged-in user, and sends a guest to Home. */

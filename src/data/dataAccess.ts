@@ -52,6 +52,9 @@ export interface User {
   name: string;
 }
 
+/** Null for a guest, and undefined until the user is known. */
+export type CurrentUser = User | null | undefined;
+
 export interface Credentials {
   email: string;
   password: string;

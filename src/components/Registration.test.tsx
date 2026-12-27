@@ -3,18 +3,16 @@ import {
   cleanup,
   fireEvent,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { User } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
-import {
-  fillAndSubmit,
-  header,
-  messageOf,
-  openRegistration,
-} from "../test/registration.ts";
+import { messageOf } from "../test/form.ts";
+import { header, openMenu } from "../test/header.ts";
+import { fillAndSubmit, openRegistration } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 afterEach(() => {
@@ -182,14 +180,16 @@ function backdrop() {
   return screen.getByRole("dialog").parentElement!;
 }
 
-test.each([
+const waysToClose: [string, () => Promise<unknown>][] = [
   [
     "the cross",
     () => userEvent.click(screen.getByRole("button", { name: "Close" })),
   ],
   ["a click on the backdrop", () => userEvent.click(backdrop())],
   ["Escape", () => userEvent.keyboard("{Escape}")],
-])(
+];
+
+test.each(waysToClose)(
   "%s closes the modal, returns the focus and unlocks scrolling",
   async (_name, close) => {
     renderAt("/nannies");
@@ -203,6 +203,48 @@ test.each([
       header().getByRole("button", { name: "Registration" }),
     );
     expect(document.documentElement.style.overflow).toBe("");
+  },
+);
+
+test.each(waysToClose)(
+  "%s does not close the modal while the request runs, and closes it after a failure",
+  async (_name, close) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = () => {};
+    renderAt("/", {
+      ...createInMemoryDataAccess({}),
+      register: () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error("offline"));
+        }),
+    });
+    const dialog = await openRegistration();
+    const cross = within(dialog).getByRole("button", { name: "Close" });
+    const status = within(dialog).getByRole("status");
+    expect(cross.getAttribute("aria-disabled")).toBe("false");
+    expect(status.textContent).toBe("");
+
+    await fillAndSubmit();
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("button", { name: "Sign Up" }),
+    );
+    expect(cross.getAttribute("aria-disabled")).toBe("true");
+    expect(status.textContent).toBe("Please wait…");
+
+    await close();
+    expect(screen.queryByRole("dialog")).toBe(dialog);
+
+    fail();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Could not register.",
+    );
+    await waitFor(() =>
+      expect(cross.getAttribute("aria-disabled")).toBe("false"),
+    );
+    expect(status.textContent).toBe("");
+
+    await close();
+    expect(screen.queryByRole("dialog")).toBeNull();
   },
 );
 
@@ -252,11 +294,9 @@ test("the focus moves to the user name after registration", async () => {
 
 test("opens from the burger menu, and returns the focus to the header", async () => {
   renderAt("/");
-  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
-  const menu = screen.getByRole("navigation", { name: "Menu" }).parentElement!;
 
   await userEvent.click(
-    within(menu).getByRole("button", { name: "Registration" }),
+    (await openMenu()).getByRole("button", { name: "Registration" }),
   );
 
   expect(screen.getByRole("dialog", { name: "Registration" })).toBeDefined();

@@ -1,8 +1,11 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useEffectEvent,
   useId,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -11,6 +14,14 @@ import { CrossIcon } from "./icons.tsx";
 import styles from "./Modal.module.css";
 
 const CONTROLS = "a[href], button, input, select, textarea";
+
+const SetBusyContext = createContext<(isBusy: boolean) => void>(() => {});
+
+/** While `isBusy` is true, the user cannot close the modal around the caller. */
+export function useBusyModal(isBusy: boolean) {
+  const setIsBusy = useContext(SetBusyContext);
+  useEffect(() => setIsBusy(isBusy), [setIsBusy, isBusy]);
+}
 
 interface ModalProps {
   title: string;
@@ -32,6 +43,11 @@ export function Modal({
   const id = useId();
   const modalRef = useRef<HTMLDivElement>(null);
   const isPressOnBackdrop = useRef(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  function close() {
+    if (!isBusy) onClose();
+  }
 
   const returnFocus = useEffectEvent(() => focusFirst(returnFocusTo));
 
@@ -56,7 +72,7 @@ export function Modal({
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // Escape can also cancel the text composition of an input method.
-    if (event.key === "Escape" && !event.isComposing) onClose();
+    if (event.key === "Escape" && !event.isComposing) close();
     if (event.key === "Tab") keepFocusInside(event, modalRef.current);
   });
 
@@ -77,7 +93,7 @@ export function Modal({
       onClick={(event) => {
         // A drag from the modal to the backdrop also ends with a click here.
         if (event.target === event.currentTarget && isPressOnBackdrop.current) {
-          onClose();
+          close();
         }
       }}
     >
@@ -94,7 +110,9 @@ export function Modal({
           className={styles.close}
           type="button"
           aria-label="Close"
-          onClick={onClose}
+          // The disabled attribute would take the keyboard focus away.
+          aria-disabled={isBusy}
+          onClick={close}
         >
           <CrossIcon />
         </button>
@@ -104,7 +122,7 @@ export function Modal({
         <p className={styles.text} id={`${id}-text`}>
           {text}
         </p>
-        {children}
+        <SetBusyContext value={setIsBusy}>{children}</SetBusyContext>
       </div>
     </div>,
     document.body,

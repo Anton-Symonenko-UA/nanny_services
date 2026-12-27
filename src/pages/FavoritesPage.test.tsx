@@ -1,18 +1,12 @@
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { BrowserRouter } from "react-router";
 import { expect, test } from "vitest";
 import { App } from "../App.tsx";
 import { DataAccessContext, type User } from "../data/dataAccess.ts";
 import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
-import { header } from "../test/registration.ts";
+import { createDataAccessWithUser } from "../test/account.ts";
+import { header, openMenu } from "../test/header.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 function page(name: string) {
@@ -20,16 +14,6 @@ function page(name: string) {
 }
 
 const HOME = "Make Life Easier for the Family:";
-
-async function createDataAccessWithUser() {
-  const dataAccess = createInMemoryDataAccess({});
-  await dataAccess.register({
-    name: "Olena Bondar",
-    email: "olena@example.com",
-    password: "secret1",
-  });
-  return dataAccess;
-}
 
 test("sends a guest who opens Favorites to Home", () => {
   renderAt("/favorites");
@@ -120,11 +104,6 @@ test("logging out on Favorites leads to Home and moves the focus to Log In", asy
 });
 
 test("opens Favorites and logs out there from the burger menu", async () => {
-  async function openMenu() {
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const nav = screen.getByRole("navigation", { name: "Menu" });
-    return within(nav.parentElement!);
-  }
   renderAt("/", await createDataAccessWithUser());
 
   await userEvent.click(
