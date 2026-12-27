@@ -87,6 +87,25 @@ export interface DataAccess {
    */
   logIn(credentials: Credentials): Promise<void>;
   logOut(): Promise<void>;
+  /**
+   * Reports the IDs of the user's favorites when they become known and after
+   * every change. Calls onError when they cannot be read or do not arrive in
+   * time; a later report can still follow. Returns a function that stops both.
+   */
+  observeFavorites(
+    userId: string,
+    listener: (nannyIds: ReadonlySet<string>) => void,
+    onError: (error: unknown) => void,
+  ): () => void;
+  /**
+   * Adds a nanny to the user's favorites, or removes a saved one. Observers
+   * see the result before the promise settles. Never stays pending.
+   */
+  setFavorite(
+    userId: string,
+    nannyId: string,
+    isFavorite: boolean,
+  ): Promise<void>;
 }
 
 export const DataAccessContext = createContext<DataAccess | null>(null);

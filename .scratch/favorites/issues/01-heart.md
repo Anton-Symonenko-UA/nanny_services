@@ -8,15 +8,15 @@
 
 **Spec:** `.scratch/favorites/spec.md`
 
-- [ ] A click saves the nanny and fills the heart; a second click removes it
-- [ ] The state remains after a refresh and after a new login
-- [ ] The heart is inactive while favorites load
-- [ ] If the write is rejected, the heart returns to its earlier state and a message appears
-- [ ] A guest's click shows a push notification and writes nothing
-- [ ] Hearts are cleared after logout
-- [ ] The heart has an accessible name and a pressed state
+- [x] A click saves the nanny and fills the heart; a second click removes it
+- [x] The state remains after a refresh and after a new login
+- [x] The heart is inactive while favorites load
+- [x] If the write is rejected, the heart returns to its earlier state and a message appears
+- [x] A guest's click shows a push notification and writes nothing
+- [x] Hearts are cleared after logout
+- [x] The heart has an accessible name and a pressed state
 - [ ] Rules allow only the owner to read and write, only the value `true`, only existing nannies, and no other user data
-- [ ] Tests cover add, remove, restored state, rejected write, guest and logout
+- [x] Tests cover add, remove, restored state, rejected write, guest and logout
 
 ## Owner steps
 

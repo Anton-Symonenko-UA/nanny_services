@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Nanny, Review } from "../data/dataAccess.ts";
+import { HeartButton } from "./HeartButton.tsx";
 import { MapPinIcon, StarIcon, UserIcon } from "./icons.tsx";
 import styles from "./NannyCard.module.css";
 
@@ -34,6 +35,7 @@ export function NannyCard({ nanny }: { nanny: Nanny }) {
               </span>
             </li>
           </ul>
+          <HeartButton nannyId={nanny.id} nannyName={nanny.name} />
         </div>
         <dl className={styles.facts}>
           <Fact label="Age">

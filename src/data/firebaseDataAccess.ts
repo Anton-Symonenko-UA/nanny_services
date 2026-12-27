@@ -18,10 +18,12 @@ import {
   goOnline,
   limitToFirst,
   limitToLast,
+  onValue,
   orderByChild,
   orderByKey,
   query,
   ref,
+  set,
   startAfter,
   type Database,
   type QueryConstraint,
@@ -46,6 +48,8 @@ const WRONG_CREDENTIALS_CODES = [
   "auth/wrong-password",
   "auth/invalid-email",
 ];
+
+class TimeoutError extends Error {}
 
 type Bound = [value: string | number, key?: string];
 
@@ -177,6 +181,49 @@ export function createFirebaseDataAccess(
     async logOut() {
       await signOut(connectAuth());
     },
+
+    observeFavorites(userId, listener, onError) {
+      // The SDK waits for a connection without a time limit.
+      const timer = setTimeout(
+        () => onError(new TimeoutError("The favorites did not load in time")),
+        timeoutMs,
+      );
+      let stop = () => {};
+      try {
+        stop = onValue(
+          ref(connect(), `users/${userId}/favorites`),
+          (snapshot) => {
+            clearTimeout(timer);
+            listener(new Set(Object.keys(snapshot.val() ?? {})));
+          },
+          (error) => {
+            clearTimeout(timer);
+            onError(error);
+          },
+        );
+      } catch (error) {
+        clearTimeout(timer);
+        onError(error);
+      }
+      return () => {
+        clearTimeout(timer);
+        stop();
+      };
+    },
+
+    async setFavorite(userId, nannyId, isFavorite) {
+      const favorite = ref(connect(), `users/${userId}/favorites/${nannyId}`);
+      try {
+        await rejectAfter(timeoutMs, set(favorite, isFavorite || null));
+      } catch (error) {
+        if (error instanceof TimeoutError) {
+          // The SDK cannot cancel the write, and would send it after a
+          // reconnection. The opposite one follows it and undoes it.
+          set(favorite, !isFavorite || null).catch(() => {});
+        }
+        throw error;
+      }
+    },
   };
 }
 
@@ -222,7 +269,7 @@ function rejectAfter<T>(timeoutMs: number, request: Promise<T>) {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
-      () => reject(new Error("The database did not answer in time")),
+      () => reject(new TimeoutError("The database did not answer in time")),
       timeoutMs,
     );
   });

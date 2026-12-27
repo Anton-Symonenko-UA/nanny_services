@@ -18,6 +18,8 @@ export function createInMemoryDataAccess(
   }));
   const accounts = new Map<string, { user: User; password: string }>();
   const listeners = new Set<(user: User | null) => void>();
+  const favorites = new Map<string, ReadonlySet<string>>();
+  const favoritesListeners = new Set<() => void>();
   let currentUser: User | null = null;
 
   function setCurrentUser(user: User | null) {
@@ -67,6 +69,31 @@ export function createInMemoryDataAccess(
 
     async logOut() {
       setCurrentUser(null);
+    },
+
+    observeFavorites(userId, listener, onError) {
+      if (currentUser?.id !== userId) {
+        onError(new Error("Only the owner can read favorites"));
+        return () => {};
+      }
+      const report = () => listener(favorites.get(userId) ?? new Set());
+      favoritesListeners.add(report);
+      report();
+      return () => favoritesListeners.delete(report);
+    },
+
+    async setFavorite(userId, nannyId, isFavorite) {
+      if (currentUser?.id !== userId) {
+        throw new Error("Only the owner can change favorites");
+      }
+      if (isFavorite && !(nannyId in records)) {
+        throw new Error(`Unknown nanny ${nannyId}`);
+      }
+      const nannyIds = new Set(favorites.get(userId));
+      if (isFavorite) nannyIds.add(nannyId);
+      else nannyIds.delete(nannyId);
+      favorites.set(userId, nannyIds);
+      favoritesListeners.forEach((report) => report());
     },
   };
 }
