@@ -1,0 +1,7 @@
+dist
+package-lock.json
+.claude
+.scratch
+docs
+Anton.md
+CLAUDE.md
