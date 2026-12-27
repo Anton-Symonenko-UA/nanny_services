@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type Ref } from "react";
 import { toast } from "react-hot-toast";
 import { Link, NavLink, useLocation, useMatch } from "react-router";
 import { useDataAccess, type User } from "../data/dataAccess.ts";
-import { useCurrentUser } from "../data/useCurrentUser.ts";
 import { focusFirst } from "./focusFirst.ts";
 import styles from "./Header.module.css";
 import { UserIcon } from "./icons.tsx";
@@ -10,7 +9,12 @@ import { LogInForm } from "./LogInForm.tsx";
 import { Modal } from "./Modal.tsx";
 import { RegistrationForm } from "./RegistrationForm.tsx";
 
-function NavLinks() {
+interface UserProps {
+  /** Undefined until the user is known. */
+  user: User | null | undefined;
+}
+
+function NavLinks({ user }: UserProps) {
   return (
     <ul className={styles.links}>
       <li>
@@ -23,13 +27,18 @@ function NavLinks() {
           Nannies
         </NavLink>
       </li>
+      {user && (
+        <li>
+          <NavLink className={styles.link} to="/favorites">
+            Favorites
+          </NavLink>
+        </li>
+      )}
     </ul>
   );
 }
 
-interface AuthControlsProps {
-  /** Undefined until the user is known. */
-  user: User | null | undefined;
+interface AuthControlsProps extends UserProps {
   onLogIn: () => void;
   onRegistration: () => void;
   onLogOut: () => void;
@@ -87,10 +96,9 @@ function AuthControls({
   );
 }
 
-export function Header() {
+export function Header({ user }: UserProps) {
   const isHome = useMatch("/") !== null;
   const dataAccess = useDataAccess();
-  const user = useCurrentUser();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openModal, setOpenModal] = useState<"logIn" | "registration">();
   const logInRef = useRef<HTMLButtonElement>(null);
@@ -163,7 +171,7 @@ export function Header() {
         </Link>
         <div className={styles.desktop}>
           <nav aria-label="Main">
-            <NavLinks />
+            <NavLinks user={user} />
           </nav>
           <AuthControls
             user={user}
@@ -189,7 +197,7 @@ export function Header() {
       {isMenuOpen && (
         <div className={styles.menu}>
           <nav aria-label="Menu">
-            <NavLinks />
+            <NavLinks user={user} />
           </nav>
           <AuthControls
             user={user}
