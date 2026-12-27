@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { toast } from "react-hot-toast";
 import { Link, NavLink, useLocation, useMatch } from "react-router";
-import { useDataAccess, type User } from "../data/dataAccess.ts";
+import { useDataAccess, type CurrentUser } from "../data/dataAccess.ts";
 import { focusFirst } from "./focusFirst.ts";
 import styles from "./Header.module.css";
 import { UserIcon } from "./icons.tsx";
@@ -10,8 +10,7 @@ import { Modal } from "./Modal.tsx";
 import { RegistrationForm } from "./RegistrationForm.tsx";
 
 interface UserProps {
-  /** Undefined until the user is known. */
-  user: User | null | undefined;
+  user: CurrentUser;
 }
 
 function NavLinks({ user }: UserProps) {
@@ -100,7 +99,7 @@ export function Header({ user }: UserProps) {
   const isHome = useMatch("/") !== null;
   const dataAccess = useDataAccess();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [openModal, setOpenModal] = useState<"logIn" | "registration">();
+  const [activeModal, setActiveModal] = useState<"logIn" | "registration">();
   const logInRef = useRef<HTMLButtonElement>(null);
   const registrationRef = useRef<HTMLButtonElement>(null);
   const userRef = useRef<HTMLParagraphElement>(null);
@@ -151,16 +150,16 @@ export function Header({ user }: UserProps) {
 
   function openLogIn() {
     setIsMenuOpen(false);
-    setOpenModal("logIn");
+    setActiveModal("logIn");
   }
 
   function openRegistration() {
     setIsMenuOpen(false);
-    setOpenModal("registration");
+    setActiveModal("registration");
   }
 
   function closeModal() {
-    setOpenModal(undefined);
+    setActiveModal(undefined);
   }
 
   return (
@@ -207,7 +206,7 @@ export function Header({ user }: UserProps) {
           />
         </div>
       )}
-      {openModal === "logIn" && (
+      {activeModal === "logIn" && (
         <Modal
           title="Log In"
           text="Welcome back! Please enter your credentials to access your account and continue your babysitter search."
@@ -218,7 +217,7 @@ export function Header({ user }: UserProps) {
           <LogInForm onSuccess={closeModal} />
         </Modal>
       )}
-      {openModal === "registration" && (
+      {activeModal === "registration" && (
         <Modal
           title="Registration"
           text="Thank you for your interest in our platform! In order to register, we need some information. Please provide us with the following information."

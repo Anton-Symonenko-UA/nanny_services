@@ -2,12 +2,9 @@ import { cleanup, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { deleteApp, getApps } from "firebase/app";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { header } from "../test/header.ts";
 import { fillAndSubmitLogIn, openLogIn } from "../test/login.ts";
-import {
-  fillAndSubmit,
-  header,
-  openRegistration,
-} from "../test/registration.ts";
+import { fillAndSubmit, openRegistration } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
 import { createFirebaseDataAccess } from "./firebaseDataAccess.ts";
 
@@ -60,6 +57,10 @@ function stubAuthServer() {
   const server = {
     /** Called before a name is saved. */
     beforeUpdate: async () => {},
+    /** Called before an account is deleted. */
+    beforeDelete: async () => {},
+    /** Called after an account is deleted, before the answer. */
+    afterDelete: async () => {},
     /** When set, a login fails with this code. */
     logInError: undefined as string | undefined,
   };
@@ -78,14 +79,14 @@ function stubAuthServer() {
 
   async function answer(method: string, body: Record<string, string>) {
     if (method === "signUp") {
-      const email = body.email ?? "";
+      const email = body.email?.toLowerCase() ?? "";
       if (names.has(email)) throw new Error("EMAIL_EXISTS");
       names.set(email, undefined);
       passwords.set(email, body.password);
       return tokens(email);
     }
     if (method === "signInWithPassword") {
-      const email = body.email ?? "";
+      const email = body.email?.toLowerCase() ?? "";
       if (server.logInError) throw new Error(server.logInError);
       if (!names.has(email) || passwords.get(email) !== body.password) {
         throw new Error("INVALID_LOGIN_CREDENTIALS");
@@ -104,7 +105,9 @@ function stubAuthServer() {
         names.set(email, body.displayName);
         return { ...tokens(email), displayName: body.displayName };
       case "delete":
+        await server.beforeDelete();
         names.delete(email);
+        await server.afterDelete();
         return {};
       default:
         throw new Error(`UNEXPECTED_${method}`);
@@ -191,6 +194,59 @@ test("the same email can be registered again when the name was not saved", async
 
   server.beforeUpdate = async () => {};
   await userEvent.click(screen.getByRole("button", { name: "Sign Up" }));
+  expect(await header().findByText("Olena Bondar")).toBeDefined();
+});
+
+async function fail() {
+  throw new Error("INTERNAL");
+}
+
+/** Leaves the registration form open after both requests failed. */
+async function renderWithUnfinishedAccount(
+  deletion: "beforeDelete" | "afterDelete" = "beforeDelete",
+) {
+  const server = stubAuthServer();
+  const { beforeUpdate } = server;
+  server.beforeUpdate = fail;
+  server[deletion] = fail;
+  renderAt("/", createFirebaseDataAccess(newProject()));
+  await header().findByRole("button", { name: "Registration" });
+  await openRegistration();
+  await fillAndSubmit();
+  await screen.findByRole("alert");
+  server.beforeUpdate = beforeUpdate;
+}
+
+test.each([
+  ["the account was not deleted", "beforeDelete"],
+  ["the answer about the deletion was lost", "afterDelete"],
+] as const)(
+  "a retry finishes the registration when the name was not saved and %s",
+  async (_name, deletion) => {
+    await renderWithUnfinishedAccount(deletion);
+    expect(header().queryByRole("button", { name: "Log out" })).toBeNull();
+
+    await fillAndSubmit({ name: "Olena B", email: "Olena@example.com" });
+    expect(await header().findByText("Olena B")).toBeDefined();
+
+    // Now it is an ordinary account.
+    await userEvent.click(header().getByRole("button", { name: "Log out" }));
+    await header().findByRole("button", { name: "Registration" });
+    await openRegistration();
+    await fillAndSubmit();
+    expect(await screen.findByText(/already registered/)).toBeDefined();
+  },
+);
+
+test("a retry with a wrong password does not open the unfinished account", async () => {
+  await renderWithUnfinishedAccount();
+
+  await fillAndSubmit({ password: "secret2" });
+  expect(await screen.findByText(/already registered/)).toBeDefined();
+  expect(header().getByRole("button", { name: "Log In" })).toBeDefined();
+  expect(header().queryByRole("button", { name: "Log out" })).toBeNull();
+
+  await fillAndSubmit();
   expect(await header().findByText("Olena Bondar")).toBeDefined();
 });
 

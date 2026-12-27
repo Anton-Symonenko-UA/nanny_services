@@ -1,14 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { toast } from "react-hot-toast";
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  createDataAccessWithAccount,
-  fillAndSubmitLogIn,
-  openLogIn,
-  submitButton,
-} from "../test/login.ts";
-import { header, messageOf } from "../test/registration.ts";
+import { createDataAccessWithAccount } from "../test/account.ts";
+import { messageOf } from "../test/form.ts";
+import { header, openMenu } from "../test/header.ts";
+import { fillAndSubmitLogIn, openLogIn, submitButton } from "../test/login.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 afterEach(() => {
@@ -121,6 +118,8 @@ test("disables the button and sends one request while it runs", async () => {
   await userEvent.click(submitButton());
   await userEvent.type(screen.getByLabelText("Email"), "{Enter}");
   expect(requests).toBe(1);
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getByRole("dialog", { name: "Log In" })).toBeDefined();
 
   respond();
   expect(await header().findByText("Olena Bondar")).toBeDefined();
@@ -187,11 +186,6 @@ test("shows a message when the logout fails, and can try again", async () => {
 });
 
 test("logs in and logs out in the burger menu", async () => {
-  async function openMenu() {
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const nav = screen.getByRole("navigation", { name: "Menu" });
-    return within(nav.parentElement!);
-  }
   renderAt("/", await createDataAccessWithAccount());
 
   await userEvent.click(

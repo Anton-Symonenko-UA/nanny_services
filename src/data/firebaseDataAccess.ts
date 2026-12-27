@@ -29,6 +29,7 @@ import {
 import {
   EmailInUseError,
   WrongCredentialsError,
+  type Credentials,
   type DataAccess,
   type NanniesPageQuery,
   type Nanny,
@@ -60,6 +61,9 @@ export function createFirebaseDataAccess(
   let database: Database | undefined;
   let auth: Auth | undefined;
   let isRegistering = false;
+  // Lowercase emails of the accounts that this page created, but could neither
+  // name nor delete.
+  const unfinishedEmails = new Set<string>();
   const userListeners = new Set<(user: User | null) => void>();
 
   // Connecting on the first request keeps the rest of the site working when
@@ -80,6 +84,25 @@ export function createFirebaseDataAccess(
       persistence: browserLocalPersistence,
     });
     return auth;
+  }
+
+  /** Creates an account, or opens the unfinished one with this email. */
+  async function openNewAccount(auth: Auth, { email, password }: Credentials) {
+    try {
+      return await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      if (!hasCode(error, ["auth/email-already-in-use"])) throw error;
+      if (!unfinishedEmails.has(email.toLowerCase())) {
+        throw new EmailInUseError();
+      }
+    }
+    try {
+      return await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      throw hasCode(error, WRONG_CREDENTIALS_CODES)
+        ? new EmailInUseError()
+        : error;
+    }
   }
 
   return {
@@ -122,23 +145,18 @@ export function createFirebaseDataAccess(
       // The SDK reports the new user before the name is saved.
       isRegistering = true;
       try {
-        const { user } = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password,
-        );
+        const { user } = await openNewAccount(auth, { email, password });
         try {
           await updateProfile(user, { displayName: name });
+          unfinishedEmails.delete(email.toLowerCase());
         } catch (error) {
           // Without the account the same email can be registered again.
-          await deleteUser(user).catch(() => signOut(auth));
+          await deleteUser(user).catch(() => {
+            unfinishedEmails.add(email.toLowerCase());
+            return signOut(auth);
+          });
           throw error;
         }
-      } catch (error) {
-        const isEmailInUse =
-          error instanceof FirebaseError &&
-          error.code === "auth/email-already-in-use";
-        throw isEmailInUse ? new EmailInUseError() : error;
       } finally {
         isRegistering = false;
         const user = toUser(auth.currentUser);
@@ -150,10 +168,9 @@ export function createFirebaseDataAccess(
       try {
         await signInWithEmailAndPassword(connectAuth(), email, password);
       } catch (error) {
-        const isWrong =
-          error instanceof FirebaseError &&
-          WRONG_CREDENTIALS_CODES.includes(error.code);
-        throw isWrong ? new WrongCredentialsError() : error;
+        throw hasCode(error, WRONG_CREDENTIALS_CODES)
+          ? new WrongCredentialsError()
+          : error;
       }
     },
 
@@ -161,6 +178,10 @@ export function createFirebaseDataAccess(
       await signOut(connectAuth());
     },
   };
+}
+
+function hasCode(error: unknown, codes: string[]) {
+  return error instanceof FirebaseError && codes.includes(error.code);
 }
 
 function toUser(user: FirebaseUser | null): User | null {
