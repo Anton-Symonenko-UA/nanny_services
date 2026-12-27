@@ -1,6 +1,6 @@
 # Nannies catalog
 
-**Status:** ready-for-agent
+**Status:** done
 **Parent:** `.scratch/nanny-services/spec.md`
 
 ## Problem Statement
