@@ -71,6 +71,20 @@ test.each([
   ).rejects.toBeInstanceOf(Error);
 });
 
+test.each([
+  ["the settings are missing", undefined],
+  ["the database does not answer in time", "http://127.0.0.1:1?ns=test"],
+])("nannies by IDs report an error when %s", async (_name, databaseURL) => {
+  const dataAccess = createFirebaseDataAccess(
+    { apiKey: undefined, databaseURL },
+    50,
+  );
+
+  await expect(
+    dataAccess.getNanniesByIds(["nanny-01", "nanny-02"]),
+  ).rejects.toBeInstanceOf(Error);
+});
+
 test("stopped favorites do not report a missing answer", async () => {
   const onError = vi.fn();
   const stop = createFirebaseDataAccess(

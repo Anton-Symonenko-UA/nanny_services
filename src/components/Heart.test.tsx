@@ -2,13 +2,13 @@ import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { toast } from "react-hot-toast";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DataAccess, User } from "../data/dataAccess.ts";
+import type { User } from "../data/dataAccess.ts";
 import {
   createDataAccessWithAccount,
   createDataAccessWithUser,
 } from "../test/account.ts";
 import { header } from "../test/header.ts";
-import { findHeart, heartState } from "../test/heart.ts";
+import { findHeart, heartState, holdWrites } from "../test/heart.ts";
 import { fillAndSubmitLogIn, openLogIn } from "../test/login.ts";
 import { anna } from "../test/nanniesPage.ts";
 import { fillAndSubmit, openRegistration } from "../test/registration.ts";
@@ -26,33 +26,6 @@ afterEach(() => {
   // Toasts live outside of React.
   toast.remove();
 });
-
-interface Write {
-  isFavorite: boolean;
-  /** Lets the write reach the stored favorites. */
-  accept: () => Promise<void>;
-  reject: () => Promise<void>;
-}
-
-/** Holds every write until the test answers it. */
-function holdWrites(dataAccess: DataAccess) {
-  const writes: Write[] = [];
-  const held: DataAccess = {
-    ...dataAccess,
-    setFavorite: (userId, nannyId, isFavorite) =>
-      new Promise((resolve, reject) => {
-        writes.push({
-          isFavorite,
-          accept: () =>
-            act(async () =>
-              resolve(dataAccess.setFavorite(userId, nannyId, isFavorite)),
-            ),
-          reject: () => act(async () => reject(new Error("denied"))),
-        });
-      }),
-  };
-  return { dataAccess: held, writes };
-}
 
 async function logOut() {
   await userEvent.click(header().getByRole("button", { name: "Log out" }));

@@ -72,6 +72,11 @@ export interface DataAccess {
   /** Rejects when the database cannot be reached; never stays pending. */
   getNanniesPage(query: NanniesPageQuery): Promise<NanniesPage>;
   /**
+   * Leaves out the IDs without a nanny; the order is not defined. Rejects when
+   * the database cannot be reached; never stays pending.
+   */
+  getNanniesByIds(nannyIds: readonly string[]): Promise<Nanny[]>;
+  /**
    * Reports the current user, or null for a guest, when it becomes known and
    * after every change. Returns a function that stops the reports.
    */
