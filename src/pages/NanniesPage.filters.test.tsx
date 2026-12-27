@@ -144,6 +144,7 @@ function createDelayedDataAccess() {
   return {
     pending,
     dataAccess: {
+      ...dataAccess,
       async getNanniesPage(query) {
         await new Promise<void>((resolve, reject) => {
           pending.push({

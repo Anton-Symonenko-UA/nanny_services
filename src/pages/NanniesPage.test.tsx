@@ -112,6 +112,7 @@ test("says that nannies are loading until they arrive", async () => {
     respond = resolve;
   });
   renderAt("/nannies", {
+    ...dataAccess,
     async getNanniesPage(query) {
       await response;
       return dataAccess.getNanniesPage(query);
@@ -132,6 +133,7 @@ test("shows an error when loading fails, and loads again on retry", async () => 
   const dataAccess = createInMemoryDataAccess({ "nanny-01": anna });
   let isOffline = true;
   renderAt("/nannies", {
+    ...dataAccess,
     async getNanniesPage(query) {
       if (isOffline) throw new Error("offline");
       return dataAccess.getNanniesPage(query);
@@ -157,6 +159,7 @@ test("keeps keyboard focus in the results when the first page is retried", async
   vi.spyOn(console, "error").mockImplementation(() => {});
   const user = userEvent.setup();
   renderAt("/nannies", {
+    ...createInMemoryDataAccess({}),
     async getNanniesPage() {
       throw new Error("offline");
     },
@@ -242,6 +245,7 @@ test("disables the button and says so while a page loads", async () => {
   let respond = () => {};
   let queries = 0;
   renderAt("/nannies", {
+    ...dataAccess,
     async getNanniesPage(query) {
       queries++;
       if (query.after) {
@@ -276,6 +280,7 @@ test("keeps the cards when the next page fails, and loads it on retry", async ()
   const dataAccess = createInMemoryDataAccess(seed);
   let isOffline = false;
   renderAt("/nannies", {
+    ...dataAccess,
     async getNanniesPage(query) {
       if (isOffline) throw new Error("offline");
       return dataAccess.getNanniesPage(query);

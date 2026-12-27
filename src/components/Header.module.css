@@ -48,6 +48,7 @@
 
 .desktop {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: clamp(20px, 6.4vw, 92px);
 }
@@ -75,6 +76,45 @@
 .auth {
   display: flex;
   gap: var(--space-xs);
+}
+
+.account,
+.user {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.account {
+  gap: var(--space-md);
+}
+
+.user {
+  gap: 14px;
+}
+
+.userIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.userName {
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account .logIn {
+  flex: none;
 }
 
 .logIn,
@@ -206,6 +246,12 @@
   .menu .link {
     font-size: 20px;
     line-height: 28px;
+  }
+
+  .menu .account {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-sm);
   }
 
   .menu .auth {

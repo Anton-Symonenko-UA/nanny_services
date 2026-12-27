@@ -4,20 +4,20 @@
 
 **Blocked by:** nannies-catalog/01 (it creates the Firebase project)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/auth/spec.md`
 
-- [ ] Registration opens a modal with name, email and password
-- [ ] The modal closes by the cross, a backdrop click and Esc; it holds focus, returns it after closing, and locks page scrolling
-- [ ] Validation follows the spec, with a message next to each field
-- [ ] The password can be shown and hidden
-- [ ] After success the modal closes, and the header shows the name and Log out instead of the guest buttons
-- [ ] An email already in use and a general failure show clear messages, and entered data stays
-- [ ] The submit button is disabled during the request
-- [ ] After a refresh the user is still logged in, and guest buttons do not flash
-- [ ] Log out works, so that registration can be tested again
-- [ ] Tests cover success, validation, a used email, the closing methods and a restored session
+- [x] Registration opens a modal with name, email and password
+- [x] The modal closes by the cross, a backdrop click and Esc; it holds focus, returns it after closing, and locks page scrolling
+- [x] Validation follows the spec, with a message next to each field
+- [x] The password can be shown and hidden
+- [x] After success the modal closes, and the header shows the name and Log out instead of the guest buttons
+- [x] An email already in use and a general failure show clear messages, and entered data stays
+- [x] The submit button is disabled during the request
+- [x] After a refresh the user is still logged in, and guest buttons do not flash
+- [x] Log out works, so that registration can be tested again
+- [x] Tests cover success, validation, a used email, the closing methods and a restored session
 
 ## Owner steps
 
