@@ -1,6 +1,6 @@
 # Favorites
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 **Parent:** `.scratch/nanny-services/spec.md`
 
 ## Problem Statement

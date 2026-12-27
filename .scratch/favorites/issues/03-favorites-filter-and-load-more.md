@@ -4,7 +4,7 @@
 
 **Blocked by:** favorites/02, nannies-catalog/03
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** `.scratch/favorites/spec.md`
 

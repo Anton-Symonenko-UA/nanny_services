@@ -4,7 +4,7 @@
 
 **Blocked by:** nannies-catalog/01, auth/02
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 **Spec:** `.scratch/favorites/spec.md`
 
@@ -43,3 +43,7 @@ code -X PUT -d '"yes"' "$F/nanny-02.json?auth=$TOKEN"
 Expected: an object with `"nanny-01":true`, then `401` four times.
 
 Browser: save, refresh, remove, refresh. Click a heart as a guest.
+
+## Comments
+
+- The code is done. The rules in `database/rules.json` still have to be published by the owner and checked with the commands in "Verify". After that, tick the rules checkbox and set this ticket and the spec to `done`.
