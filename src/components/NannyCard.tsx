@@ -1,10 +1,11 @@
-import { useId, useState, type ReactNode } from "react";
-import type { Nanny } from "../data/dataAccess.ts";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { Nanny, Review } from "../data/dataAccess.ts";
 import { MapPinIcon, StarIcon, UserIcon } from "./icons.tsx";
 import styles from "./NannyCard.module.css";
 
 export function NannyCard({ nanny }: { nanny: Nanny }) {
   const nameId = useId();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <article className={styles.card} aria-labelledby={nameId}>
@@ -46,6 +47,17 @@ export function NannyCard({ nanny }: { nanny: Nanny }) {
           <Fact label="Education">{nanny.education}</Fact>
         </dl>
         <p className={styles.about}>{nanny.about}</p>
+        {isExpanded ? (
+          <Reviews nannyName={nanny.name} reviews={nanny.reviews} />
+        ) : (
+          <button
+            className={styles.readMore}
+            type="button"
+            onClick={() => setIsExpanded(true)}
+          >
+            Read more
+          </button>
+        )}
       </div>
     </article>
   );
@@ -85,6 +97,49 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <dt>{label}: </dt>
       <dd>{children}</dd>
     </div>
+  );
+}
+
+function Reviews({
+  nannyName,
+  reviews,
+}: {
+  nannyName: string;
+  reviews: Review[];
+}) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // The "Read more" button had the focus and is no longer on the page.
+  useEffect(() => {
+    listRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <ul
+      className={styles.reviews}
+      ref={listRef}
+      tabIndex={-1}
+      aria-label={`Reviews of ${nannyName}`}
+    >
+      {reviews.map((review, index) => (
+        <li key={index}>
+          <div className={styles.reviewer}>
+            <span className={styles.initial} aria-hidden="true">
+              {review.reviewer.charAt(0)}
+            </span>
+            <div>
+              <p className={styles.reviewerName}>{review.reviewer}</p>
+              <p className={styles.reviewRating}>
+                <StarIcon className={styles.star} />
+                <span className="visually-hidden">Rating: </span>
+                {review.rating}
+              </p>
+            </div>
+          </div>
+          <p className={styles.comment}>{review.comment}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
