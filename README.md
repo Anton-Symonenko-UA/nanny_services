@@ -28,7 +28,7 @@ A web application for parents who need a nanny. A parent compares nannies by pri
 
 ## Local setup
 
-You need Git and Node.js 22.22.2+, 24.15+ or 26+.
+You need Git and Node.js 24.15 or later in version 24, or version 26 and later.
 
 1. Get the code and install the packages:
 
