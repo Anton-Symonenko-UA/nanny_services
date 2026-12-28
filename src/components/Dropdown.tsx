@@ -1,5 +1,15 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import styles from "./Dropdown.module.css";
+import formStyles from "./Form.module.css";
+import { FieldError } from "./FormFrame.tsx";
 import { ChevronDownIcon } from "./icons.tsx";
 
 const TYPE_AHEAD_MS = 500;
@@ -7,9 +17,15 @@ const TYPE_AHEAD_MS = 500;
 interface DropdownProps<Value extends string> {
   label: string;
   options: { value: Value; label: string }[];
-  value: Value;
+  /** Empty until the user chooses an option. */
+  value: Value | "";
   /** Called only when the chosen option differs from the current value. */
   onChange: (value: Value) => void;
+  /** "field" looks like a form field: the label is only a placeholder. */
+  variant?: "filter" | "field";
+  error?: string;
+  /** The control, to give it the focus. */
+  ref?: Ref<HTMLElement>;
 }
 
 /**
@@ -22,6 +38,9 @@ export function Dropdown<Value extends string>({
   options,
   value,
   onChange,
+  variant = "filter",
+  error,
+  ref,
 }: DropdownProps<Value>) {
   const id = useId();
   // The list is open when it has an active option.
@@ -32,7 +51,11 @@ export function Dropdown<Value extends string>({
   const listRef = useRef<HTMLUListElement>(null);
   const typed = useRef({ text: "", time: 0 });
   const selectedIndex = options.findIndex((option) => option.value === value);
+  const openingIndex = Math.max(selectedIndex, 0);
   const lastIndex = options.length - 1;
+  const isField = variant === "field";
+
+  useImperativeHandle(ref, () => controlRef.current!, []);
 
   // On touch screens a tap outside does not always take the focus away.
   useEffect(() => {
@@ -80,15 +103,15 @@ export function Dropdown<Value extends string>({
       case "Enter":
       case " ":
         if (isOpen) choose(activeIndex);
-        else setActiveIndex(selectedIndex);
+        else setActiveIndex(openingIndex);
         break;
       case "ArrowDown":
         setActiveIndex(
-          isOpen ? Math.min(activeIndex + 1, lastIndex) : selectedIndex,
+          isOpen ? Math.min(activeIndex + 1, lastIndex) : openingIndex,
         );
         break;
       case "ArrowUp":
-        setActiveIndex(isOpen ? Math.max(activeIndex - 1, 0) : selectedIndex);
+        setActiveIndex(isOpen ? Math.max(activeIndex - 1, 0) : openingIndex);
         break;
       case "Home":
         setActiveIndex(0);
@@ -106,6 +129,13 @@ export function Dropdown<Value extends string>({
     event.preventDefault();
   }
 
+  // The field can be at the bottom edge of a scrolling modal.
+  useEffect(() => {
+    if (isOpen && isField) {
+      listRef.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [isOpen, isField]);
+
   // Keeps the active option visible on a low screen.
   useEffect(() => {
     if (activeIndex === null) return;
@@ -115,29 +145,45 @@ export function Dropdown<Value extends string>({
   }, [activeIndex]);
 
   return (
-    <div className={styles.dropdown} ref={rootRef}>
+    <div
+      className={
+        isField
+          ? `${styles.dropdown} ${styles.field}`
+          : `${styles.dropdown} ${styles.filter}`
+      }
+      ref={rootRef}
+    >
       <span
         id={`${id}-label`}
-        className={styles.label}
+        className={isField ? "visually-hidden" : styles.label}
         onClick={() => controlRef.current?.focus()}
       >
         {label}
       </span>
       <div
         ref={controlRef}
-        className={styles.control}
+        className={
+          isField ? `${formStyles.input} ${styles.control}` : styles.control
+        }
         role="combobox"
         tabIndex={0}
         aria-labelledby={`${id}-label`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={`${id}-list`}
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : `${id}-error`}
         aria-activedescendant={isOpen ? `${id}-${activeIndex}` : undefined}
-        onClick={() => setActiveIndex(isOpen ? null : selectedIndex)}
+        onClick={() => setActiveIndex(isOpen ? null : openingIndex)}
         onKeyDown={handleKeyDown}
         onBlur={() => setActiveIndex(null)}
       >
-        {options[selectedIndex]?.label}
+        {options[selectedIndex]?.label ?? (
+          // Without aria-hidden the label is announced as the chosen value.
+          <span className={styles.placeholder} aria-hidden="true">
+            {label}
+          </span>
+        )}
         <ChevronDownIcon className={styles.chevron} />
       </div>
       <ul
@@ -145,6 +191,8 @@ export function Dropdown<Value extends string>({
         id={`${id}-list`}
         className={styles.list}
         role="listbox"
+        // Browsers let Tab stop at a list that scrolls.
+        tabIndex={-1}
         aria-labelledby={`${id}-label`}
         hidden={!isOpen}
         // Keeps the focus on the control while an option is pressed.
@@ -165,6 +213,7 @@ export function Dropdown<Value extends string>({
           </li>
         ))}
       </ul>
+      <FieldError id={`${id}-error`} error={error} />
     </div>
   );
 }

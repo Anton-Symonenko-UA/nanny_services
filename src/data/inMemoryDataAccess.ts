@@ -84,5 +84,9 @@ export function createInMemoryDataAccess(
       favorites.set(userId, nannyIds);
       favoritesListeners.forEach((report) => report());
     },
+
+    async createAppointment({ nannyId }) {
+      if (!(nannyId in records)) throw new Error(`Unknown nanny ${nannyId}`);
+    },
   };
 }

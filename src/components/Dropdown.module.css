@@ -17,6 +17,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filter .control {
   height: 48px;
   padding-inline: 18px;
   border-radius: var(--radius-sm);
@@ -24,8 +29,14 @@
   color: var(--color-surface);
   font-weight: 500;
   line-height: 20px;
-  cursor: pointer;
-  user-select: none;
+}
+
+.field {
+  width: 100%;
+}
+
+.placeholder {
+  color: var(--color-text-muted);
 }
 
 .chevron {
@@ -37,16 +48,23 @@
   transform: rotate(180deg);
 }
 
+/* Without "top" it stays under the control, also when an error follows. */
 .list {
   position: absolute;
   z-index: 1;
-  top: calc(100% + var(--space-xs));
   right: 0;
   left: 0;
+  margin-top: var(--space-xs);
   padding-block: var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   box-shadow: 0 20px 69px var(--color-shadow);
+}
+
+.field .list {
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .option {

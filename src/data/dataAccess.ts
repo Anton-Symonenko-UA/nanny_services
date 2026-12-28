@@ -64,6 +64,20 @@ export interface Registration extends Credentials {
   name: string;
 }
 
+export interface Appointment {
+  nannyId: string;
+  address: string;
+  /** `+380` and 9 digits. */
+  phone: string;
+  /** Free text, so that months are possible. */
+  childAge: string;
+  /** `HH:MM`, every 30 minutes from 08:00 to 20:00. */
+  meetingTime: string;
+  email: string;
+  parentName: string;
+  comment: string;
+}
+
 export class EmailInUseError extends Error {}
 
 export class WrongCredentialsError extends Error {}
@@ -111,6 +125,12 @@ export interface DataAccess {
     nannyId: string,
     isFavorite: boolean,
   ): Promise<void>;
+  /**
+   * Saves a request for a meeting; nobody can read it through this interface.
+   * Never stays pending. After a rejection the same appointment can be created
+   * again without a duplicate.
+   */
+  createAppointment(appointment: Appointment): Promise<void>;
 }
 
 export const DataAccessContext = createContext<DataAccess | null>(null);

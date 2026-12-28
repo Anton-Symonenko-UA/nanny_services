@@ -22,6 +22,7 @@ import {
   onValue,
   orderByChild,
   orderByKey,
+  push,
   query,
   ref,
   runTransaction,
@@ -80,6 +81,10 @@ export function createFirebaseDataAccess(
   // The running writes by the path of the favorite. A new choice joins the
   // write of an earlier one that did not finish in time.
   const favoriteWrites = new Map<string, FavoriteWrite>();
+
+  // The IDs of the requests without a clear answer, by the content of the
+  // appointment. The database may have saved them.
+  const unansweredAppointments = new Map<string, string>();
 
   // Connecting on the first request keeps the rest of the site working when
   // the settings are missing or wrong.
@@ -252,6 +257,48 @@ export function createFirebaseDataAccess(
         // The SDK cannot cancel a write. Without a choice it is undone.
         if (write.choice === choice) write.choice = undefined;
       }
+    },
+
+    // Uses the REST API, because the SDK would keep a write without a time
+    // limit, and send it after the user was told that it failed. A retry of the
+    // same appointment has the same ID, and the rules never let it replace a
+    // saved record, so there is no duplicate.
+    async createAppointment(appointment) {
+      const content = JSON.stringify(appointment);
+      const earlierId = unansweredAppointments.get(content);
+      // Only creates an ID, without a write.
+      const id = earlierId ?? push(ref(connect(), "appointments")).key!;
+      const url = new URL(settings.databaseURL!);
+      url.pathname = `/appointments/${id}.json`;
+      // Nothing is sent, so the result is clear.
+      if (!navigator.onLine) throw new Error("The browser is offline");
+
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: "PUT",
+          body: JSON.stringify({
+            ...appointment,
+            createdAt: { ".sv": "timestamp" },
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch (error) {
+        unansweredAppointments.set(content, id);
+        throw error;
+      }
+      // Nobody can read the record. When a repeated ID is denied, the most
+      // likely reason is that the earlier request was saved. This also confirms
+      // wrongly when the rules deny every write, for example when they are not
+      // published.
+      const wasSavedEarlier =
+        earlierId !== undefined && response.status === 401;
+      if (response.ok || wasSavedEarlier) {
+        unansweredAppointments.delete(content);
+        return;
+      }
+      if (response.status >= 500) unansweredAppointments.set(content, id);
+      throw new Error(`The database answered with status ${response.status}`);
     },
   };
 }

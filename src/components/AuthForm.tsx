@@ -24,6 +24,7 @@ export function AuthForm({
 
   return (
     <form
+      className={styles.form}
       noValidate
       onSubmit={(event) => {
         if (isSubmitting) event.preventDefault();

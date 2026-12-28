@@ -1,0 +1,22 @@
+/* The look of a main button. Its size and margins depend on the place. */
+.primary {
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 500;
+  line-height: 20px;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.primary[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.primary:not([aria-disabled="true"]):hover {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}

@@ -18,24 +18,6 @@
   border-radius: var(--radius-lg);
 }
 
-.photo,
-.placeholder {
-  width: 96px;
-  height: 96px;
-  border-radius: 15px;
-  background: var(--color-page);
-}
-
-.photo {
-  object-fit: cover;
-}
-
-.placeholder {
-  display: grid;
-  place-items: center;
-  color: var(--color-label);
-}
-
 .dot {
   position: absolute;
   top: 8px;
@@ -195,6 +177,25 @@
   color: var(--color-text-muted);
 }
 
+.appointment {
+  composes: primary from "./Button.module.css";
+  height: 48px;
+  margin-top: 40px;
+  padding-inline: 40px;
+}
+
+/* Below this width the longest summary does not fit in one row. */
+@media (max-width: 919px) {
+  .summary {
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .summary li + li::before {
+    content: none;
+  }
+}
+
 @media (max-width: 767px) {
   .card {
     grid-template-columns: minmax(0, 1fr);
@@ -206,12 +207,8 @@
     padding-right: 0;
   }
 
-  .summary {
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
-  .summary li + li::before {
-    content: none;
+  .appointment {
+    width: 100%;
+    padding-inline: var(--space-xs);
   }
 }
