@@ -1,6 +1,6 @@
 import seed from "../../database/nannies.json";
 import type { NannyRecord } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "./inMemoryDataAccess.ts";
 
 export async function createDataAccessWithUser(
   records: Record<string, NannyRecord> = {},
@@ -14,7 +14,6 @@ export async function createDataAccessWithUser(
   return dataAccess;
 }
 
-/** A guest whose account already exists. */
 export async function createDataAccessWithAccount(
   records: Record<string, NannyRecord> = {},
 ) {
@@ -23,7 +22,6 @@ export async function createDataAccessWithAccount(
   return dataAccess;
 }
 
-/** A logged-in user who saved these nannies of the seed. */
 export async function createDataAccessWithFavorites(...nannyIds: string[]) {
   const dataAccess = await createDataAccessWithUser(seed);
   for (const nannyId of nannyIds) {

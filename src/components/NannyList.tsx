@@ -6,11 +6,9 @@ import styles from "./NannyList.module.css";
 interface NannyListProps {
   nannies: Nanny[];
   ref: Ref<HTMLUListElement>;
-  /** Called when a card, or a control inside it, gets the focus. */
   onCardFocus?: (nannyId: string) => void;
 }
 
-/** The items can take the focus of a control that leaves the page. */
 export function NannyList({ nannies, ref, onCardFocus }: NannyListProps) {
   if (nannies.length === 0) return null;
   return (
@@ -28,7 +26,6 @@ export function NannyList({ nannies, ref, onCardFocus }: NannyListProps) {
   );
 }
 
-/** Takes the place of the list while there is nothing to show. */
 export function ListMessage({ children }: { children: ReactNode }) {
   return (
     <p className={styles.message} role="status">
@@ -38,7 +35,6 @@ export function ListMessage({ children }: { children: ReactNode }) {
 }
 
 interface LoadMoreProps extends ComponentProps<"button"> {
-  /** Shown above the button. */
   error?: ReactNode;
 }
 

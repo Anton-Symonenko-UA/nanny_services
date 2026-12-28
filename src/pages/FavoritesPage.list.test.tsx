@@ -31,7 +31,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -253,7 +252,6 @@ test.each([
 );
 
 test("moves the focus to the next card, the last card, and then the empty list", async () => {
-  // In this order on the page: 25, 15, 01.
   renderAt(
     "/favorites",
     await createDataAccessWithFavorites("nanny-01", "nanny-15", "nanny-25"),

@@ -12,8 +12,9 @@ import {
 import { startAppointmentsServer } from "../test/appointmentsServer.ts";
 import { anna } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
+import { UnconfirmedAppointmentError } from "./dataAccess.ts";
 import { createFirebaseDataAccess } from "./firebaseDataAccess.ts";
-import { createInMemoryDataAccess } from "./inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 
 type AppointmentsServer = Awaited<ReturnType<typeof startAppointmentsServer>>;
 
@@ -31,7 +32,6 @@ afterEach(async () => {
   await Promise.all(getApps().map(deleteApp));
   await server.stop();
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -65,12 +65,24 @@ test("the form shows a failure when the answer is late, and a retry does not cre
 
   await fillAndSend();
   expect((await screen.findByRole("alert")).textContent).toContain(
-    "Could not send the request.",
+    "Could not send the request to meet Anna Shevchenko.",
   );
 
   server.setMode("answer");
   await userEvent.click(sendButton());
-  expect(await screen.findByText(/^Your request to meet/)).toBeDefined();
+  expect(await screen.findByText(/was probably sent/)).toBeDefined();
+  expect(screen.queryByText(/was sent\.$/)).toBeNull();
+  expect(server.records()).toEqual([record]);
+});
+
+test("the same appointment sent twice at once is one record", async () => {
+  const { createAppointment } = connect();
+
+  await Promise.all([
+    createAppointment(appointment),
+    createAppointment(appointment),
+  ]);
+
   expect(server.records()).toEqual([record]);
 });
 
@@ -112,22 +124,28 @@ test.each(["deny", "break"] as const)(
   },
 );
 
-// The page cannot see whether the first request was saved, so it confirms a
-// request that is not in the database.
 test.each([
   ["breaks", "break"],
   ["times out", "hold"],
 ] as const)(
-  "a denied retry counts as a success, even when the first request %s without saving",
+  "a denied retry is unconfirmed when the first request %s, and a new attempt is a new request",
   async (_name, mode) => {
     const { createAppointment } = connect();
     server.setMode(mode);
     await expect(createAppointment(appointment)).rejects.toThrow();
 
     server.setMode("deny");
-    await expect(createAppointment(appointment)).resolves.toBeUndefined();
-
+    await expect(createAppointment(appointment)).rejects.toThrow(
+      UnconfirmedAppointmentError,
+    );
+    await expect(createAppointment(appointment)).rejects.not.toThrow(
+      UnconfirmedAppointmentError,
+    );
     expect(server.records()).toEqual([]);
+
+    server.setMode("answer");
+    await createAppointment(appointment);
+    expect(server.records()).toEqual([record]);
   },
 );
 

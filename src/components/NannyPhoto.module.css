@@ -1,7 +1,7 @@
 .photo,
 .placeholder {
   flex: none;
-  border-radius: 15px;
+  border-radius: var(--radius-photo);
   background: var(--color-page);
 }
 

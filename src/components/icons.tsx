@@ -47,6 +47,27 @@ export function ChevronDownIcon({ className }: { className?: string }) {
   );
 }
 
+export function ClockIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+    >
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+        d="M10 5V10L13.33 11.67M18.33 10A8.33 8.33 0 1 1 1.67 10A8.33 8.33 0 1 1 18.33 10Z"
+      />
+    </svg>
+  );
+}
+
 export function CrossIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -65,7 +86,6 @@ const EYE_OUTLINE =
   "M1.5 10C3.2 6.4 6.3 4.2 10 4.2C13.7 4.2 16.8 6.4 18.5 10C16.8 13.6 13.7 15.8 10 15.8C6.3 15.8 3.2 13.6 1.5 10Z";
 const EYE_PUPIL = "M12.5 10A2.5 2.5 0 1 1 7.5 10A2.5 2.5 0 1 1 12.5 10Z";
 
-/** An open eye, or a crossed-out one. */
 export function EyeIcon({ isOff }: { isOff: boolean }) {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">

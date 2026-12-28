@@ -26,11 +26,9 @@ afterEach(async () => {
   await Promise.all(getApps().map(deleteApp));
   await server.stop();
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
-/** Shows Anna's heart after the real SDK has loaded the favorites. */
 async function renderHeart(isSaved: boolean, timeoutMs: number) {
   server = await startDatabaseServer(...(isSaved ? ["nanny-01"] : []));
   const { observeFavorites, setFavorite } = createFirebaseDataAccess(
@@ -65,9 +63,7 @@ function setOnAnotherDevice(isSaved: boolean) {
   else server.favorites.delete("nanny-01");
 }
 
-/** Reconnects, and waits until the server has answered the earlier writes. */
 async function settle(setFavorite: DataAccess["setFavorite"]) {
-  // The SDK sends writes in order, and an undo follows the answer to a write.
   for (const isFavorite of [true, false, true]) {
     await waitFor(() => setFavorite("user-1", "nanny-02", isFavorite), {
       timeout: 5000,

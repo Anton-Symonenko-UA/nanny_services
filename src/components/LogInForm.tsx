@@ -6,13 +6,13 @@ import {
   WrongCredentialsError,
   type Credentials,
 } from "../data/dataAccess.ts";
-import { AuthForm } from "./AuthForm.tsx";
+import { RequestForm } from "./RequestForm.tsx";
 import { emailRule } from "./emailRule.ts";
 import { FormField } from "./FormField.tsx";
+import { useFormSubmit } from "./useFormSubmit.ts";
 
 const WRONG_CREDENTIALS_MESSAGE =
   "Wrong email or password. Check them and try again.";
-// Also shown when Firebase blocks the login after too many attempts.
 const FAILURE_MESSAGE =
   "Could not log in. Check your connection, or try again later.";
 
@@ -33,23 +33,19 @@ export function LogInForm({ onSuccess }: { onSuccess: () => void }) {
     defaultValues: { email: "", password: "" },
   });
 
-  async function submit(credentials: Credentials) {
-    try {
-      await dataAccess.logIn(credentials);
-    } catch (error) {
-      if (error instanceof WrongCredentialsError) {
-        setError("root", { message: WRONG_CREDENTIALS_MESSAGE });
-      } else {
-        console.error(error);
-        setError("root", { message: FAILURE_MESSAGE });
-      }
-      return;
-    }
-    onSuccess();
-  }
+  const submit = useFormSubmit<Credentials>({
+    request: dataAccess.logIn,
+    setError,
+    failureMessage: FAILURE_MESSAGE,
+    toKnownError: (error) =>
+      error instanceof WrongCredentialsError
+        ? { field: "root", message: WRONG_CREDENTIALS_MESSAGE }
+        : undefined,
+    onSuccess,
+  });
 
   return (
-    <AuthForm
+    <RequestForm
       submitLabel="Log In"
       isSubmitting={isSubmitting}
       error={errors.root?.message}
@@ -69,6 +65,6 @@ export function LogInForm({ onSuccess }: { onSuccess: () => void }) {
         error={errors.password?.message}
         {...register("password")}
       />
-    </AuthForm>
+    </RequestForm>
   );
 }

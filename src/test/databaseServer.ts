@@ -11,10 +11,6 @@ interface Request {
   b: { p: string; d?: unknown; h?: string };
 }
 
-/**
- * A local server for the real SDK. It speaks the part of the Realtime Database
- * protocol that the favorites of user-1 need.
- */
 export async function startDatabaseServer(...nannyIds: string[]) {
   const favorites = new Set(nannyIds);
   const sockets = new Set<Socket>();
@@ -38,7 +34,6 @@ export async function startDatabaseServer(...nannyIds: string[]) {
     if (a === "p") {
       if (areWritesDenied) return reply("permission_denied");
       const nannyId = b.p.slice(FAVORITES_PATH.length + 1);
-      // A transaction sends the hash of the value that it expects.
       if (b.h !== undefined && b.h !== hashOf(favorites.has(nannyId))) {
         return reply("datastale");
       }
@@ -88,25 +83,21 @@ export async function startDatabaseServer(...nannyIds: string[]) {
   await start();
 
   return {
-    /** The stored favorites. A test changes them like another device. */
     favorites,
     url: `http://127.0.0.1:${port}?ns=test`,
     start,
     denyWrites() {
       areWritesDenied = true;
     },
-    /** Loses the connections, and the requests that wait for an answer. */
     async stop() {
       held = undefined;
       const closed = new Promise((resolve) => http.close(resolve));
       sockets.forEach((socket) => socket.destroy());
       await closed;
     },
-    /** Keeps the connections, but leaves the requests waiting. */
     hold() {
       held = [];
     },
-    /** Answers the waiting requests. */
     release() {
       const waiting = held ?? [];
       held = undefined;
@@ -116,7 +107,6 @@ export async function startDatabaseServer(...nannyIds: string[]) {
   };
 }
 
-/** The SDK's hash of a stored `true` or of a missing value. */
 function hashOf(isFavorite: boolean) {
   return isFavorite
     ? createHash("sha1").update("boolean:true").digest("base64")
@@ -132,7 +122,6 @@ function send(socket: Socket, type: "c" | "d", data: object) {
   );
 }
 
-/** Reads the text frames of a client; they are masked and below 64 KB. */
 function readMessages(socket: Socket, onMessage: (text: string) => void) {
   let buffer = Buffer.alloc(0);
   socket.on("data", (chunk: Buffer) => {

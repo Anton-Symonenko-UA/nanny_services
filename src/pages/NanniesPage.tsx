@@ -14,7 +14,6 @@ export function NanniesPage() {
   const dataAccess = useDataAccess();
   const [list, setList] = useState(EMPTY_LIST);
   const [status, setStatus] = useState<LoadStatus>("loading");
-  // Every new request object, equal or not, sends a new database query.
   const [request, setRequest] = useState<{
     filter: NanniesFilter;
     previous: Page;
@@ -70,7 +69,6 @@ export function NanniesPage() {
   }
 
   function retryFirstPage() {
-    // The focused button is about to leave the page.
     resultsRef.current?.focus({ preventScroll: true });
     load();
   }
@@ -108,7 +106,6 @@ export function NanniesPage() {
       {list.nextCursor && (
         <LoadMore
           ref={moreButtonRef}
-          // The disabled attribute would take the keyboard focus away.
           aria-disabled={status === "loading"}
           onClick={status === "loading" ? undefined : load}
           error={

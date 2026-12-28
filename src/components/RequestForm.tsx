@@ -1,27 +1,21 @@
 import type { ReactNode, SubmitEventHandler } from "react";
 import styles from "./Form.module.css";
-import { useBusyModal } from "./Modal.tsx";
 
-interface AuthFormProps {
+interface RequestFormProps {
   submitLabel: string;
   isSubmitting: boolean;
-  /** A message about the whole form, not about one field. */
   error: string | undefined;
   onSubmit: SubmitEventHandler<HTMLFormElement>;
-  /** The fields. */
   children: ReactNode;
 }
 
-/** Sends one request at a time, and keeps its modal open meanwhile. */
-export function AuthForm({
+export function RequestForm({
   submitLabel,
   isSubmitting,
   error,
   onSubmit,
   children,
-}: AuthFormProps) {
-  useBusyModal(isSubmitting);
-
+}: RequestFormProps) {
   return (
     <form
       className={styles.form}
@@ -37,7 +31,6 @@ export function AuthForm({
           {error}
         </p>
       )}
-      {/* The disabled attribute would take the keyboard focus away. */}
       <button
         className={styles.submit}
         type="submit"
@@ -45,7 +38,6 @@ export function AuthForm({
       >
         {submitLabel}
       </button>
-      {/* Always rendered: screen readers announce only changes inside it. */}
       <p className="visually-hidden" role="status">
         {isSubmitting && "Please wait…"}
       </p>

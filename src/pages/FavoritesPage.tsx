@@ -9,10 +9,8 @@ import type { NanniesFilter } from "../data/nanniesFilters.ts";
 import { queryNannies, PAGE_SIZE } from "../data/nanniesPage.ts";
 import { useNanniesByIds } from "../data/useNanniesByIds.ts";
 
-// Not a string, because the nannies are known by their IDs.
 const MORE_BUTTON = Symbol("Load more");
 
-/** A card, by the ID of its nanny, or the "Load more" button. */
 type FocusTarget = string | typeof MORE_BUTTON;
 
 export function FavoritesPage() {
@@ -31,8 +29,6 @@ export function FavoritesPage() {
   const lastFocusedRef = useRef<FocusTarget>(undefined);
   const shownRef = useRef<FocusTarget[]>([]);
 
-  // A removed card, or the button after the last page, takes the focus with it.
-  // The card in its place gets it: after the last page, the first new one.
   useLayoutEffect(() => {
     const index = shownRef.current.indexOf(lastFocusedRef.current ?? "");
     const shown: FocusTarget[] = nannies.map(({ id }) => id);
@@ -47,7 +43,6 @@ export function FavoritesPage() {
   });
 
   function retry() {
-    // The focused button is about to leave the page.
     resultsRef.current?.focus({ preventScroll: true });
     if (favorites.status === "failed") favorites.retry();
     else saved.retry();

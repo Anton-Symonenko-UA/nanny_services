@@ -2,19 +2,14 @@ import { useEffect, useState } from "react";
 import { useDataAccess, type Nanny } from "./dataAccess.ts";
 import type { LoadStatus } from "./loadStatus.ts";
 
-/** Loads only the nannies that it has not loaded before. */
 export function useNanniesByIds(nannyIds: ReadonlySet<string>) {
   const dataAccess = useDataAccess();
-  // Null marks an ID whose nanny no longer exists. A removed ID stays, so that
-  // a rejected removal brings the nanny back at once.
   const [known, setKnown] = useState<ReadonlyMap<string, Nanny | null>>(
     new Map(),
   );
   const [attempt, setAttempt] = useState(0);
   const [failedRequest, setFailedRequest] = useState<string>();
 
-  // A string, because the set is a new object after every change. Database
-  // keys cannot contain a slash.
   const missingIds = [...nannyIds]
     .filter((id) => !known.has(id))
     .sort()
@@ -53,7 +48,6 @@ export function useNanniesByIds(nannyIds: ReadonlySet<string>) {
 
   return {
     status,
-    /** The loaded ones, also while others are loading or have failed. */
     nannies: [...nannyIds].flatMap((id) => known.get(id) ?? []),
     retry: () => setAttempt(attempt + 1),
   };

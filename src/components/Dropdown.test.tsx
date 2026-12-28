@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import seed from "../../database/nannies.json";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { dropdown } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
@@ -12,7 +12,6 @@ function isOpen() {
   return isExpanded;
 }
 
-/** The option that a screen reader announces. */
 function activeOption() {
   const id = dropdown().getAttribute("aria-activedescendant");
   return id ? document.getElementById(id)?.textContent : undefined;

@@ -3,23 +3,24 @@ import { useController, useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 import { object, string } from "yup";
 import {
+  UnconfirmedAppointmentError,
   useDataAccess,
   type Appointment,
   type Nanny,
 } from "../data/dataAccess.ts";
 import styles from "./AppointmentForm.module.css";
-import { AuthForm } from "./AuthForm.tsx";
+import { RequestForm } from "./RequestForm.tsx";
 import { Dropdown } from "./Dropdown.tsx";
 import { emailRule } from "./emailRule.ts";
 import { FormField } from "./FormField.tsx";
 import { FormTextArea } from "./FormTextArea.tsx";
 import { nameRule } from "./nameRule.ts";
 import { NannyPhoto } from "./NannyPhoto.tsx";
+import { useFormSubmit } from "./useFormSubmit.ts";
 
 const FIRST_HOUR = 8;
 const LAST_HOUR = 20;
 
-/** Every 30 minutes, including both ends. */
 const meetingTimes = Array.from(
   { length: (LAST_HOUR - FIRST_HOUR) * 2 + 1 },
   (_, index) => {
@@ -28,7 +29,22 @@ const meetingTimes = Array.from(
   },
 );
 
-const timeOptions = meetingTimes.map((time) => ({ value: time, label: time }));
+const timeOptions = meetingTimes.map((time) => ({
+  value: time,
+  label: time,
+  content: <TimeContent time={time} />,
+}));
+
+function TimeContent({ time }: { time: string }) {
+  const [hours, minutes] = time.split(":");
+  return (
+    <>
+      {hours}
+      <span className={styles.colon}>:</span>
+      {minutes}
+    </>
+  );
+}
 
 function textRule(min: number, max: number, message: string) {
   return string().trim().required(message).min(min, message).max(max, message);
@@ -36,10 +52,6 @@ function textRule(min: number, max: number, message: string) {
 
 const PHONE_MESSAGE = "Enter +380 and 9 digits, for example +380671234567.";
 const TIME_MESSAGE = "Choose a meeting time.";
-const FAILURE_MESSAGE =
-  "Could not send the request. Check your connection and try again.";
-
-// database/rules.json has the same limits.
 const schema = object({
   address: textRule(3, 200, "Enter an address from 3 to 200 characters."),
   phone: string()
@@ -85,7 +97,6 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
     },
   });
 
-  // The first invalid field gets the focus, in the order of these calls.
   const address = register("address");
   const phone = register("phone");
   const childAge = register("childAge");
@@ -99,17 +110,24 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
   const parentName = register("parentName");
   const comment = register("comment");
 
-  async function submit(values: Omit<Appointment, "nannyId">) {
-    try {
+  const submit = useFormSubmit<Omit<Appointment, "nannyId">>({
+    request: async (values) => {
       await dataAccess.createAppointment({ nannyId: nanny.id, ...values });
-    } catch (error) {
-      console.error(error);
-      setError("root", { message: FAILURE_MESSAGE });
-      return;
-    }
-    toast.success(`Your request to meet ${nanny.name} was sent.`);
-    onSuccess();
-  }
+      toast.success(`Your request to meet ${nanny.name} was sent.`, {
+        id: `appointment-${nanny.id}`,
+      });
+    },
+    setError,
+    failureMessage: `Could not send the request to meet ${nanny.name}. Check your connection and try again.`,
+    toKnownError: (error) =>
+      error instanceof UnconfirmedAppointmentError
+        ? {
+            field: "root",
+            message: `Your request to meet ${nanny.name} was probably sent, but we could not confirm it. You can send it again, but the nanny may get it twice.`,
+          }
+        : undefined,
+    onSuccess,
+  });
 
   return (
     <>
@@ -120,7 +138,7 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
           <p className={styles.name}>{nanny.name}</p>
         </div>
       </div>
-      <AuthForm
+      <RequestForm
         submitLabel="Send"
         isSubmitting={isSubmitting}
         error={errors.root?.message}
@@ -135,7 +153,7 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
           />
           <FormField
             label="Phone"
-            placeholder="Phone, +380…"
+            placeholder="+380"
             type="tel"
             autoComplete="tel"
             error={errors.phone?.message}
@@ -153,6 +171,7 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
             ref={timeRef}
             variant="field"
             label="Meeting time"
+            placeholder="00:00"
             options={timeOptions}
             value={time}
             error={errors.meetingTime?.message}
@@ -177,7 +196,7 @@ export function AppointmentForm({ nanny, onSuccess }: AppointmentFormProps) {
           error={errors.comment?.message}
           {...comment}
         />
-      </AuthForm>
+      </RequestForm>
     </>
   );
 }

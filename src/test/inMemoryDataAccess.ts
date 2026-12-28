@@ -4,8 +4,8 @@ import {
   type DataAccess,
   type NannyRecord,
   type User,
-} from "./dataAccess.ts";
-import { queryNannies, toNanniesPage } from "./nanniesPage.ts";
+} from "../data/dataAccess.ts";
+import { queryNannies, toNanniesPage } from "../data/nanniesPage.ts";
 
 export function createInMemoryDataAccess(
   records: Record<string, NannyRecord>,

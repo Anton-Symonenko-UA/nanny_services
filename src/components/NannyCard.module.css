@@ -39,7 +39,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
-  /* The place of the heart. */
   padding-right: 48px;
 }
 
@@ -184,7 +183,6 @@
   padding-inline: 40px;
 }
 
-/* Below this width the longest summary does not fit in one row. */
 @media (max-width: 919px) {
   .summary {
     flex-direction: column;
@@ -202,7 +200,6 @@
     padding: var(--space-sm);
   }
 
-  /* The heart is next to the photo. */
   .top {
     padding-right: 0;
   }

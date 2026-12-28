@@ -4,7 +4,7 @@ import { BrowserRouter } from "react-router";
 import { expect, test } from "vitest";
 import { App } from "../App.tsx";
 import { DataAccessContext, type User } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { createDataAccessWithUser } from "../test/account.ts";
 import { header, openMenu } from "../test/header.ts";
 import { renderAt } from "../test/renderAt.tsx";
@@ -75,7 +75,6 @@ test("opens Favorites at once when the header already knows the user", async () 
   const reports: (() => void)[] = [];
   renderAt("/", {
     ...dataAccess,
-    // Like Firebase, does not report before observeUser returns.
     observeUser(listener) {
       let stop = () => {};
       reports.push(() => {
@@ -116,7 +115,6 @@ test("opens Favorites and logs out there from the burger menu", async () => {
   );
   expect(page(HOME)).not.toBeNull();
   expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
-  // Without styles both the burger and the Log In button are visible.
   expect(screen.getByRole("banner").contains(document.activeElement)).toBe(
     true,
   );

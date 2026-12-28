@@ -8,7 +8,6 @@
   background: var(--color-backdrop);
 }
 
-/* Auto margins center the modal and keep its top reachable on a low screen. */
 .modal {
   position: relative;
   width: min(566px, 100%);
@@ -16,6 +15,10 @@
   padding: clamp(24px, 8vw, 64px);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+.wide {
+  width: min(600px, 100%);
 }
 
 .modal:focus {
@@ -35,11 +38,6 @@
   border-radius: var(--radius-sm);
   background: none;
   color: inherit;
-}
-
-.close[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .close:focus-visible {

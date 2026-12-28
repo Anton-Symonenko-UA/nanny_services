@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import seed from "../../database/nannies.json";
 import type { DataAccess, NannyRecord } from "../data/dataAccess.ts";
 import { createFirebaseDataAccess } from "../data/firebaseDataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import {
   cardNames,
   choose,
@@ -21,17 +21,12 @@ type Records = Record<string, NannyRecord>;
 
 const records: Records = seed;
 
-/**
- * The SDK answers from its own memory after a local write, with the filtering
- * and ordering code it applies to live queries. No server is needed.
- */
 function createOfflineFirebaseDataAccess(nannies: Records): DataAccess {
   const settings = {
     apiKey: "test",
     databaseURL: "http://127.0.0.1:1?ns=filters",
   };
   const database = getDatabase(initializeApp(settings));
-  // The write stays pending until the app is deleted.
   set(ref(database, "nannies"), nannies).catch(() => {});
   return createFirebaseDataAccess(settings);
 }
@@ -108,7 +103,6 @@ describe.each([
 const firstByName = namesOf("25 15 01");
 const firstByRating = namesOf("28 22 21");
 
-/** Holds every response until the test releases it, in any order. */
 function createDelayedDataAccess() {
   const dataAccess = createInMemoryDataAccess(records);
   const pending: { respond: () => void; fail: () => void }[] = [];

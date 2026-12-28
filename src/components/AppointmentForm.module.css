@@ -2,7 +2,11 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 20px;
+  margin-top: 40px;
+}
+
+.colon {
+  margin-inline: 10px;
 }
 
 .label {
@@ -18,7 +22,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Two fields in a row, or one when the modal is narrow. */
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));

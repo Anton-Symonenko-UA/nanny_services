@@ -3,20 +3,22 @@ import {
   cleanup,
   fireEvent,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { toast } from "react-hot-toast";
 import { afterEach, expect, test, vi } from "vitest";
 import type { User } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { messageOf } from "../test/form.ts";
 import { header, openMenu } from "../test/header.ts";
 import { fillAndSubmit, openRegistration } from "../test/registration.ts";
+import { createDeferred } from "../test/deferred.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  toast.remove();
 });
 
 test("logs in after registration and shows the trimmed name in the header", async () => {
@@ -175,7 +177,6 @@ test("disables the button and sends one request while it runs", async () => {
   expect(await header().findByText("Olena Bondar")).toBeDefined();
 });
 
-/** The backdrop has no role: it is not a control for a screen reader. */
 function backdrop() {
   return screen.getByRole("dialog").parentElement!;
 }
@@ -207,46 +208,46 @@ test.each(waysToClose)(
 );
 
 test.each(waysToClose)(
-  "%s does not close the modal while the request runs, and closes it after a failure",
+  "%s closes the modal while the request runs, and a later failure is shown",
   async (_name, close) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    let fail = () => {};
+    const answer = createDeferred();
     renderAt("/", {
       ...createInMemoryDataAccess({}),
-      register: () =>
-        new Promise((_resolve, reject) => {
-          fail = () => reject(new Error("offline"));
-        }),
+      register: () => answer.promise,
     });
     const dialog = await openRegistration();
-    const cross = within(dialog).getByRole("button", { name: "Close" });
-    const status = within(dialog).getByRole("status");
-    expect(cross.getAttribute("aria-disabled")).toBe("false");
-    expect(status.textContent).toBe("");
-
     await fillAndSubmit();
-    expect(document.activeElement).toBe(
-      within(dialog).getByRole("button", { name: "Sign Up" }),
-    );
-    expect(cross.getAttribute("aria-disabled")).toBe("true");
-    expect(status.textContent).toBe("Please wait…");
-
-    await close();
-    expect(screen.queryByRole("dialog")).toBe(dialog);
-
-    fail();
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Could not register.",
-    );
-    await waitFor(() =>
-      expect(cross.getAttribute("aria-disabled")).toBe("false"),
-    );
-    expect(status.textContent).toBe("");
+    expect(within(dialog).getByRole("status").textContent).toBe("Please wait…");
 
     await close();
     expect(screen.queryByRole("dialog")).toBeNull();
+
+    answer.reject(new Error("offline"));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Could not register.",
+    );
   },
 );
+
+test("the user is logged in when the modal is closed before the registration ends", async () => {
+  const dataAccess = createInMemoryDataAccess({});
+  const answer = createDeferred();
+  renderAt("/", {
+    ...dataAccess,
+    async register(registration) {
+      await answer.promise;
+      return dataAccess.register(registration);
+    },
+  });
+  await openRegistration();
+  await fillAndSubmit();
+  await userEvent.keyboard("{Escape}");
+
+  answer.resolve();
+
+  expect(await header().findByText("Olena Bondar")).toBeDefined();
+});
 
 test("a press inside the modal does not close it, even when it ends on the backdrop", async () => {
   renderAt("/");
@@ -257,7 +258,6 @@ test("a press inside the modal does not close it, even when it ends on the backd
     { keys: "[MouseLeft>]", target: screen.getByLabelText("Name") },
     { keys: "[/MouseLeft]", target: backdrop() },
   ]);
-  // Browsers send this click to the closest common parent.
   fireEvent.click(backdrop());
 
   expect(screen.getByRole("dialog")).toBe(dialog);
@@ -276,7 +276,6 @@ test("the focus starts in the first field and stays in the modal", async () => {
   await userEvent.tab({ shift: true });
   expect(document.activeElement).toBe(signUp);
 
-  // A click on the text takes the focus from the controls.
   await userEvent.click(within(dialog).getByRole("heading"));
   await userEvent.tab({ shift: true });
   expect(dialog.contains(document.activeElement)).toBe(true);
@@ -304,7 +303,6 @@ test("opens from the burger menu, and returns the focus to the header", async ()
 
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
-  // Without styles both the burger and the Registration button are visible.
   expect(screen.getByRole("banner").contains(document.activeElement)).toBe(
     true,
   );

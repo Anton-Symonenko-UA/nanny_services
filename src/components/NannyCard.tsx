@@ -84,6 +84,7 @@ export function NannyCard({ nanny }: { nanny: Nanny }) {
         <Modal
           title="Make an appointment with a babysitter"
           text="Arranging a meeting with a caregiver for your child is the first step to creating a safe and comfortable environment. Fill out the form below so we can match you with the perfect care partner."
+          isWide
           returnFocusTo={[appointmentRef]}
           onClose={closeAppointment}
         >
@@ -121,7 +122,6 @@ function Reviews({
 }) {
   const listRef = useRef<HTMLUListElement>(null);
 
-  // The "Read more" button had the focus and is no longer on the page.
   useEffect(() => {
     listRef.current?.focus({ preventScroll: true });
   }, []);
@@ -144,7 +144,7 @@ function Reviews({
               <p className={styles.reviewRating}>
                 <StarIcon className={styles.star} />
                 <span className="visually-hidden">Rating: </span>
-                {review.rating}
+                {formatReviewRating(review.rating)}
               </p>
             </div>
           </div>
@@ -162,6 +162,10 @@ function fullYearsSince(birthday: string) {
   const months = today.getUTCMonth() - born.getUTCMonth();
   const days = today.getUTCDate() - born.getUTCDate();
   return months < 0 || (months === 0 && days < 0) ? years - 1 : years;
+}
+
+function formatReviewRating(rating: number) {
+  return Number.isInteger(rating) ? rating.toFixed(1) : String(rating);
 }
 
 function capitalize(text: string) {
