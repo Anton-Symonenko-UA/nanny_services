@@ -184,6 +184,18 @@
   padding-inline: 40px;
 }
 
+/* Below this width the longest summary does not fit in one row. */
+@media (max-width: 919px) {
+  .summary {
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .summary li + li::before {
+    content: none;
+  }
+}
+
 @media (max-width: 767px) {
   .card {
     grid-template-columns: minmax(0, 1fr);
@@ -198,14 +210,5 @@
   .appointment {
     width: 100%;
     padding-inline: var(--space-xs);
-  }
-
-  .summary {
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
-  .summary li + li::before {
-    content: none;
   }
 }
