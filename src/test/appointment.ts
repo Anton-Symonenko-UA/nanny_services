@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { Appointment, DataAccess } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "./inMemoryDataAccess.ts";
 import { fillFields } from "./form.ts";
 import { anna } from "./nanniesPage.ts";
 
@@ -16,7 +16,6 @@ export const appointment: Appointment = {
   comment: "Please call first.",
 };
 
-/** Records the created appointments, because the interface cannot read them. */
 export function recordAppointments(
   dataAccess = createInMemoryDataAccess({ "nanny-01": anna }),
 ) {
@@ -31,7 +30,6 @@ export function recordAppointments(
   return { dataAccess: recording, appointments };
 }
 
-/** Expands the nanny's card, and opens the form. */
 export async function openAppointment(name = "Anna Shevchenko") {
   const card = within(await screen.findByRole("article", { name }));
   await userEvent.click(card.getByRole("button", { name: "Read more" }));
@@ -53,7 +51,6 @@ export function timeField() {
   return screen.getByRole("combobox", { name: "Meeting time" });
 }
 
-/** Chooses no time when it is empty. */
 export async function fillAppointment(values: Partial<Appointment> = {}) {
   const { meetingTime, ...texts } = { ...appointment, ...values };
   await fillFields({

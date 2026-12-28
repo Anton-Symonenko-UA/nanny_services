@@ -35,8 +35,8 @@
   width: 100%;
 }
 
-.placeholder {
-  color: var(--color-text-muted);
+.clock {
+  flex: none;
 }
 
 .chevron {
@@ -48,8 +48,7 @@
   transform: rotate(180deg);
 }
 
-/* Without "top" it stays under the control, also when an error follows. */
-.list {
+.popup {
   position: absolute;
   z-index: 1;
   right: 0;
@@ -61,26 +60,49 @@
   box-shadow: 0 20px 69px var(--color-shadow);
 }
 
+.field .popup {
+  left: auto;
+  width: 151px;
+  padding: 18px var(--space-sm) 14px;
+}
+
+.title {
+  margin-bottom: var(--space-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+
 .field .list {
-  max-height: 240px;
+  max-height: 112px;
+  margin-inline: calc(-1 * var(--space-sm));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .option {
-  padding: 10px 18px;
+  padding: 6px 18px;
+  color: var(--color-text-option);
   line-height: 20px;
   cursor: pointer;
 }
 
+.field .option {
+  padding-block: 4px;
+  text-align: center;
+}
+
 .option[data-active="true"] {
   background: var(--color-page);
-  /* Shows the active option when the system replaces the colors. */
   outline: 1px solid transparent;
   outline-offset: -1px;
 }
 
+.option[data-active="true"],
 .option[aria-selected="true"] {
-  color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.field .option[data-active="true"],
+.field .option[aria-selected="true"] {
   font-weight: 700;
 }

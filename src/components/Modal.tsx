@@ -1,11 +1,8 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -15,27 +12,19 @@ import styles from "./Modal.module.css";
 
 const CONTROLS = "a[href], button, input, select, textarea";
 
-const SetBusyContext = createContext<(isBusy: boolean) => void>(() => {});
-
-/** While `isBusy` is true, the user cannot close the modal around the caller. */
-export function useBusyModal(isBusy: boolean) {
-  const setIsBusy = useContext(SetBusyContext);
-  useEffect(() => setIsBusy(isBusy), [setIsBusy, isBusy]);
-}
-
 interface ModalProps {
   title: string;
   text: string;
-  /** After closing, the first of these that can take the focus gets it. */
+  isWide?: boolean;
   returnFocusTo: FocusTargets;
   onClose: () => void;
   children: ReactNode;
 }
 
-/** Open while it is rendered. */
 export function Modal({
   title,
   text,
+  isWide = false,
   returnFocusTo,
   onClose,
   children,
@@ -43,11 +32,6 @@ export function Modal({
   const id = useId();
   const modalRef = useRef<HTMLDivElement>(null);
   const isPressOnBackdrop = useRef(false);
-  const [isBusy, setIsBusy] = useState(false);
-
-  function close() {
-    if (!isBusy) onClose();
-  }
 
   const returnFocus = useEffectEvent(() => focusFirst(returnFocusTo));
 
@@ -61,7 +45,6 @@ export function Modal({
   useEffect(() => {
     const { style, clientWidth } = document.documentElement;
     const { overflow, scrollbarGutter } = style;
-    // Keeps the place of the scrollbar, so that the page does not move.
     if (window.innerWidth > clientWidth) style.scrollbarGutter = "stable";
     style.overflow = "hidden";
     return () => {
@@ -71,20 +54,16 @@ export function Modal({
   }, []);
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    // Escape can also cancel the text composition of an input method, or close
-    // an open list inside the modal, which then prevents the default.
     if (
       event.key === "Escape" &&
       !event.isComposing &&
       !event.defaultPrevented
     ) {
-      close();
+      onClose();
     }
     if (event.key === "Tab") keepFocusInside(event, modalRef.current);
   });
 
-  // On the document, because the focus can leave the modal, for example when
-  // the focused control disappears.
   useEffect(() => {
     const listener = (event: KeyboardEvent) => handleKeyDown(event);
     document.addEventListener("keydown", listener);
@@ -98,15 +77,14 @@ export function Modal({
         isPressOnBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        // A drag from the modal to the backdrop also ends with a click here.
         if (event.target === event.currentTarget && isPressOnBackdrop.current) {
-          close();
+          onClose();
         }
       }}
     >
       <div
         ref={modalRef}
-        className={styles.modal}
+        className={isWide ? `${styles.modal} ${styles.wide}` : styles.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
@@ -117,9 +95,7 @@ export function Modal({
           className={styles.close}
           type="button"
           aria-label="Close"
-          // The disabled attribute would take the keyboard focus away.
-          aria-disabled={isBusy}
-          onClick={close}
+          onClick={onClose}
         >
           <CrossIcon />
         </button>
@@ -129,7 +105,7 @@ export function Modal({
         <p className={styles.text} id={`${id}-text`}>
           {text}
         </p>
-        <SetBusyContext value={setIsBusy}>{children}</SetBusyContext>
+        {children}
       </div>
     </div>,
     document.body,

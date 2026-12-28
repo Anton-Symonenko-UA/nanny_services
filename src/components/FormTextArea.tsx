@@ -3,7 +3,6 @@ import styles from "./Form.module.css";
 import { FormFrame } from "./FormFrame.tsx";
 
 interface FormTextAreaProps extends ComponentProps<"textarea"> {
-  /** The design shows it only as a placeholder. */
   label: string;
   error: string | undefined;
 }

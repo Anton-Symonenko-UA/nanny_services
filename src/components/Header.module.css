@@ -59,18 +59,31 @@
 }
 
 .link {
+  position: relative;
   display: block;
+  width: fit-content;
   padding-block: var(--space-xs);
   line-height: 20px;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
-.link:hover,
-.link[aria-current="page"] {
+.link:hover {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
+}
+
+.solid .link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(-50%);
 }
 
 .auth {
@@ -99,7 +112,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-icon);
   background: var(--color-surface);
   color: var(--color-primary);
 }
@@ -155,7 +168,6 @@
   display: none;
 }
 
-/* Three links and the account leave little room for the user name. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .desktop:has(.account) {
     gap: 20px;

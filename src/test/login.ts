@@ -16,7 +16,6 @@ export async function fillAndSubmitLogIn({
   await userEvent.click(submitButton());
 }
 
-/** The header has a button with the same name. */
 export function submitButton() {
   const buttons = screen.getAllByRole("button", { name: "Log In" });
   return buttons.find((button) => button.closest("[role=dialog]"))!;

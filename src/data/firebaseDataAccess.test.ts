@@ -15,7 +15,6 @@ import { fillAndSubmit, openRegistration } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
 import { createFirebaseDataAccess } from "./firebaseDataAccess.ts";
 
-// The SDK keeps the fetch function that it finds when it is imported.
 const sdkFetch = vi.hoisted(() => {
   const stub = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", stub);
@@ -31,7 +30,6 @@ beforeEach(() => {
 afterEach(async () => {
   await Promise.all(getApps().map(deleteApp));
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -123,7 +121,6 @@ test.each(brokenDatabases)(
   },
 );
 
-// Called directly, because the pages ignore a late error of stopped favorites.
 test("stopped favorites do not report a missing answer", async () => {
   const onError = vi.fn();
   const stop = createFirebaseDataAccess(
@@ -137,18 +134,14 @@ test("stopped favorites do not report a missing answer", async () => {
   expect(onError).not.toHaveBeenCalled();
 });
 
-/** Answers the SDK's requests like Firebase Authentication. */
 function stubAuthServer() {
   const names = new Map<string, string | undefined>();
   const passwords = new Map<string, string | undefined>();
   const server = {
-    /** Called before a name is saved. */
     beforeUpdate: async () => {},
-    /** Called before an account is deleted. */
     beforeDelete: async () => {},
-    /** Called after an account is deleted, before the answer. */
     afterDelete: async () => {},
-    /** When set, a login fails with this code. */
+    beforeLogIn: (async () => {}) as (email: string) => Promise<void>,
     logInError: undefined as string | undefined,
   };
 
@@ -174,6 +167,7 @@ function stubAuthServer() {
     }
     if (method === "signInWithPassword") {
       const email = body.email?.toLowerCase() ?? "";
+      await server.beforeLogIn(email);
       if (server.logInError) throw new Error(server.logInError);
       if (!names.has(email) || passwords.get(email) !== body.password) {
         throw new Error("INVALID_LOGIN_CREDENTIALS");
@@ -217,7 +211,6 @@ function stubAuthServer() {
 
 let projects = 0;
 
-/** The SDK keeps a session for every API key. */
 function newProject() {
   projects++;
   return {
@@ -288,7 +281,6 @@ async function fail() {
   throw new Error("INTERNAL");
 }
 
-/** Leaves the registration form open after both requests failed. */
 async function renderWithUnfinishedAccount(
   deletion: "beforeDelete" | "afterDelete" = "beforeDelete",
 ) {
@@ -316,7 +308,6 @@ test.each([
     await fillAndSubmit({ name: "Olena B", email: "Olena@example.com" });
     expect(await header().findByText("Olena B")).toBeDefined();
 
-    // Now it is an ordinary account.
     await userEvent.click(header().getByRole("button", { name: "Log out" }));
     await header().findByRole("button", { name: "Registration" });
     await openRegistration();
@@ -381,7 +372,6 @@ test("a refresh keeps the session and does not show the guest buttons", async ()
   expect(wasGuest).toBe(false);
 });
 
-/** Renders the application for a guest who has an account. */
 async function renderWithAccount() {
   renderAt("/", createFirebaseDataAccess(newProject()));
   await header().findByRole("button", { name: "Registration" });
@@ -392,6 +382,41 @@ async function renderWithAccount() {
   );
   await header().findByRole("button", { name: "Log In" });
 }
+
+test("the last login wins, even when an earlier one is slower", async () => {
+  const server = stubAuthServer();
+  const dataAccess = createFirebaseDataAccess(newProject());
+  const first = {
+    name: "First",
+    email: "first@example.com",
+    password: "secret1",
+  };
+  const second = {
+    name: "Second",
+    email: "second@example.com",
+    password: "secret2",
+  };
+  await dataAccess.register(first);
+  await dataAccess.register(second);
+  await dataAccess.logOut();
+  const listener = vi.fn();
+  const stop = dataAccess.observeUser(listener);
+  server.beforeLogIn = async (email) => {
+    if (email === first.email) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
+
+  await Promise.all([dataAccess.logIn(first), dataAccess.logIn(second)]);
+
+  await vi.waitFor(() =>
+    expect(listener).toHaveBeenLastCalledWith({
+      id: second.email,
+      name: "Second",
+    }),
+  );
+  stop();
+});
 
 test("logs in with the saved name, and moves the focus to it", async () => {
   stubAuthServer();
@@ -409,8 +434,6 @@ test("logs in with the saved name, and moves the focus to it", async () => {
   expect(document.activeElement).toBe(logIn);
 });
 
-// Without the protection against email enumeration Firebase separates a wrong
-// email from a wrong password.
 test.each([
   ["INVALID_LOGIN_CREDENTIALS", "Wrong email or password."],
   ["EMAIL_NOT_FOUND", "Wrong email or password."],

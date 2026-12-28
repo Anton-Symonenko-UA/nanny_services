@@ -11,10 +11,8 @@ import {
 
 const ALERT = { role: "alert", "aria-live": "assertive" } as const;
 
-/** Observes the favorites while the user is logged in. */
 export function useFavoritesOf(user: CurrentUser): Favorites {
   const dataAccess = useDataAccess();
-  // A renamed user is a new object with the same ID.
   const userId = user?.id;
   const [observed, setObserved] = useState<{
     userId: string;
@@ -44,7 +42,6 @@ export function useFavoritesOf(user: CurrentUser): Favorites {
 
   let state = loadingFavorites;
   if (user === null) state = guestFavorites;
-  // The effect has not replaced the previous user's favorites yet.
   else if (observed && observed.userId === userId) state = observed.state;
 
   function retry() {

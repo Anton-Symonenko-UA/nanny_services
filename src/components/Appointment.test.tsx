@@ -4,7 +4,7 @@ import { toast } from "react-hot-toast";
 import { afterEach, expect, test, vi } from "vitest";
 import seed from "../../database/nannies.json";
 import type { DataAccess } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { createDataAccessWithFavorites } from "../test/account.ts";
 import {
   appointment,
@@ -18,13 +18,13 @@ import {
 } from "../test/appointment.ts";
 import { fieldOf, messageOf } from "../test/form.ts";
 import { anna } from "../test/nanniesPage.ts";
+import { createDeferred, type Deferred } from "../test/deferred.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 const SUCCESS = "Your request to meet Anna Shevchenko was sent.";
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -185,7 +185,7 @@ test("after a failure keeps the form open with the data, and can send again", as
   await fillAndSend();
 
   expect((await screen.findByRole("alert")).textContent).toBe(
-    "Could not send the request. Check your connection and try again.",
+    "Could not send the request to meet Anna Shevchenko. Check your connection and try again.",
   );
   expect(
     labels.map((label) => {
@@ -221,21 +221,51 @@ test("disables the button, and sends one request while it runs", async () => {
     ...createInMemoryDataAccess({ "nanny-01": anna }),
     createAppointment,
   });
-  const dialog = await openAppointment();
+  await openAppointment();
   await fillAppointment();
 
   await userEvent.dblClick(sendButton());
 
   expect(sendButton().getAttribute("aria-disabled")).toBe("true");
   await userEvent.type(screen.getByLabelText("Email"), "{Enter}");
-  await userEvent.keyboard("{Escape}");
-  expect(screen.getByRole("dialog")).toBe(dialog);
   expect(createAppointment).toHaveBeenCalledTimes(1);
 
   respond();
   expect(await screen.findByText(SUCCESS)).toBeDefined();
   expect(createAppointment).toHaveBeenCalledTimes(1);
 });
+
+test.each([
+  ["a success", (settle: Deferred) => settle.resolve(), SUCCESS],
+  [
+    "a failure",
+    (settle: Deferred) => settle.reject(new Error("offline")),
+    "Could not send the request to meet Anna Shevchenko. Check your connection and try again.",
+  ],
+])(
+  "closes while the request runs, and %s does not touch a form opened later",
+  async (_name, finish, message) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const answer = createDeferred();
+    renderAt("/nannies", {
+      ...createInMemoryDataAccess({ "nanny-01": anna }),
+      createAppointment: () => answer.promise,
+    });
+    await openAppointment();
+    await fillAndSend();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(openButton());
+    await userEvent.type(screen.getByLabelText("Address"), "New street");
+    finish(answer);
+
+    expect(await screen.findByText(message)).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>("Address").value).toBe(
+      "New street",
+    );
+  },
+);
 
 test("offers the times from 08:00 to 20:00 every 30 minutes, without a chosen one", async () => {
   renderAt("/nannies", recordAppointments().dataAccess);

@@ -2,10 +2,8 @@ import { useId, type ReactNode } from "react";
 import styles from "./Form.module.css";
 
 interface FormFrameProps {
-  /** The design shows it only as a placeholder. */
   label: string;
   error: string | undefined;
-  /** Renders the control with the props that connect the label and the error. */
   children: (controlProps: {
     id: string;
     "aria-invalid": boolean;
@@ -13,7 +11,6 @@ interface FormFrameProps {
   }) => ReactNode;
 }
 
-/** The hidden label and the error message around a control of a form. */
 export function FormFrame({ label, error, children }: FormFrameProps) {
   const id = useId();
   const errorId = `${id}-error`;

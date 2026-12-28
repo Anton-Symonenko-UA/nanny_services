@@ -21,9 +21,7 @@ export function HeartButton({ nannyId, nannyName }: HeartButtonProps) {
           ? "Could not load favorites. Try again"
           : `Add ${nannyName} to favorites`
       }
-      // Without a known state it is not announced as "not pressed".
       aria-pressed={isKnown ? isSaved : undefined}
-      // The disabled attribute would take the keyboard focus away.
       aria-disabled={status === "loading"}
       onClick={() => toggle(nannyId)}
     >

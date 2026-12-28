@@ -5,11 +5,9 @@ import styles from "./NannyPhoto.module.css";
 interface NannyPhotoProps {
   name: string;
   url: string;
-  /** The side of the square, in pixels. */
   size: number;
 }
 
-/** Shows an icon when the photo cannot be loaded. */
 export function NannyPhoto({ name, url, size }: NannyPhotoProps) {
   const [hasFailed, setHasFailed] = useState(false);
   const style = { width: size, height: size };

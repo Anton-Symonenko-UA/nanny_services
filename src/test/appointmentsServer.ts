@@ -2,10 +2,6 @@
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/**
- * A local server for the REST requests of the Realtime Database. Like the
- * rules, it only creates appointments and never changes them.
- */
 export async function startAppointmentsServer() {
   const appointments = new Map<string, unknown>();
   let mode: "answer" | "deny" | "break" | "loseAnswers" | "hold" = "answer";
@@ -22,7 +18,6 @@ export async function startAppointmentsServer() {
   const http = createServer((request, response) => {
     const url = new URL(request.url!, "http://localhost");
     const id = /^\/appointments\/([^/]+)\.json$/.exec(url.pathname)?.[1];
-    // The SDK also tries to connect here.
     if (!id || request.method !== "PUT" || url.searchParams.get("ns") !== "t") {
       response.writeHead(404).end();
       return;
@@ -39,12 +34,10 @@ export async function startAppointmentsServer() {
 
   return {
     url: `http://127.0.0.1:${port}?ns=t`,
-    /** The stored records, in the order of their creation. */
     records: () => [...appointments.values()],
     setMode(newMode: typeof mode) {
       mode = newMode;
     },
-    /** Handles the held requests in the current mode. */
     release() {
       held.splice(0).forEach((respond) => respond());
     },

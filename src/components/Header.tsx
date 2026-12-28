@@ -126,11 +126,19 @@ export function Header({ user }: UserProps) {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [isMenuOpen]);
 
-  // The button that had the focus disappears together with the user.
   useEffect(() => {
     if (user !== null || !isLoggingOut.current) return;
     isLoggingOut.current = false;
     focusFirst([logInRef, burgerRef]);
+  }, [user]);
+
+  const previousUser = useRef(user);
+  useEffect(() => {
+    const isLoggedIn = previousUser.current === null && user;
+    previousUser.current = user;
+    if (isLoggedIn && document.activeElement === document.body) {
+      focusFirst([userRef, burgerRef]);
+    }
   }, [user]);
 
   async function logOut() {
@@ -210,7 +218,6 @@ export function Header({ user }: UserProps) {
         <Modal
           title="Log In"
           text="Welcome back! Please enter your credentials to access your account and continue your babysitter search."
-          // The first two are hidden on a narrow screen.
           returnFocusTo={[logInRef, userRef, burgerRef]}
           onClose={closeModal}
         >

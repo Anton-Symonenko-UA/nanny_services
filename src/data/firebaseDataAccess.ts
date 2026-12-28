@@ -33,18 +33,19 @@ import {
 } from "firebase/database";
 import {
   EmailInUseError,
+  UnconfirmedAppointmentError,
   WrongCredentialsError,
+  type Appointment,
   type Credentials,
   type DataAccess,
   type NanniesPageQuery,
   type Nanny,
+  type Registration,
   type User,
 } from "./dataAccess.ts";
 import { nanniesFilters } from "./nanniesFilters.ts";
 import { toNanniesPage } from "./nanniesPage.ts";
 
-// The project settings decide whether Firebase separates a wrong email from a
-// wrong password.
 const WRONG_CREDENTIALS_CODES = [
   "auth/invalid-credential",
   "auth/user-not-found",
@@ -57,7 +58,6 @@ class TimeoutError extends Error {}
 type Bound = [value: string | number, key?: string];
 
 interface FavoriteWrite {
-  /** What the user waits for. Missing when the time is over. */
   choice: { isFavorite: boolean } | undefined;
   finished: Promise<void>;
 }
@@ -74,26 +74,25 @@ export function createFirebaseDataAccess(
   let database: Database | undefined;
   let auth: Auth | undefined;
   let isRegistering = false;
-  // Lowercase emails of the accounts that this page created, but could neither
-  // name nor delete.
+  let lastAuthRequest: Promise<unknown> = Promise.resolve();
   const unfinishedEmails = new Set<string>();
   const userListeners = new Set<(user: User | null) => void>();
-  // The running writes by the path of the favorite. A new choice joins the
-  // write of an earlier one that did not finish in time.
   const favoriteWrites = new Map<string, FavoriteWrite>();
 
-  // The IDs of the requests without a clear answer, by the content of the
-  // appointment. The database may have saved them.
   const unansweredAppointments = new Map<string, string>();
+  const runningAppointments = new Map<string, Promise<void>>();
 
-  // Connecting on the first request keeps the rest of the site working when
-  // the settings are missing or wrong.
+  function afterEarlierAuthRequests(request: () => Promise<void>) {
+    const result = lastAuthRequest.then(request);
+    lastAuthRequest = result.catch(() => {});
+    return result;
+  }
+
   function connect() {
     if (!settings.databaseURL) {
       throw new Error("The Firebase database URL is not set");
     }
     database ??= getDatabase(initializeApp(settings));
-    // Skips the SDK's reconnection delay, which grows to 5 minutes.
     goOnline(database);
     return database;
   }
@@ -106,7 +105,6 @@ export function createFirebaseDataAccess(
     return auth;
   }
 
-  /** Creates an account, or opens the unfinished one with this email. */
   async function openNewAccount(auth: Auth, { email, password }: Credentials) {
     try {
       return await createUserWithEmailAndPassword(auth, email, password);
@@ -123,6 +121,71 @@ export function createFirebaseDataAccess(
         ? new EmailInUseError()
         : error;
     }
+  }
+
+  async function createAccount({ name, email, password }: Registration) {
+    const auth = connectAuth();
+    isRegistering = true;
+    try {
+      const { user } = await openNewAccount(auth, { email, password });
+      try {
+        await updateProfile(user, { displayName: name });
+        unfinishedEmails.delete(email.toLowerCase());
+      } catch (error) {
+        await deleteUser(user).catch(() => {
+          unfinishedEmails.add(email.toLowerCase());
+          return signOut(auth);
+        });
+        throw error;
+      }
+    } finally {
+      isRegistering = false;
+      const user = toUser(auth.currentUser);
+      userListeners.forEach((listener) => listener(user));
+    }
+  }
+
+  async function signIn({ email, password }: Credentials) {
+    try {
+      await signInWithEmailAndPassword(connectAuth(), email, password);
+    } catch (error) {
+      throw hasCode(error, WRONG_CREDENTIALS_CODES)
+        ? new WrongCredentialsError()
+        : error;
+    }
+  }
+
+  async function sendAppointment(appointment: Appointment, content: string) {
+    const earlierId = unansweredAppointments.get(content);
+    const id = earlierId ?? push(ref(connect(), "appointments")).key!;
+    const url = new URL(settings.databaseURL!);
+    url.pathname = `/appointments/${id}.json`;
+    if (!navigator.onLine) throw new Error("The browser is offline");
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "PUT",
+        body: JSON.stringify({
+          ...appointment,
+          createdAt: { ".sv": "timestamp" },
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      unansweredAppointments.set(content, id);
+      throw error;
+    }
+    if (response.ok) {
+      unansweredAppointments.delete(content);
+      return;
+    }
+    if (earlierId !== undefined && response.status === 401) {
+      unansweredAppointments.delete(content);
+      throw new UnconfirmedAppointmentError();
+    }
+    if (response.status >= 500) unansweredAppointments.set(content, id);
+    throw new Error(`The database answered with status ${response.status}`);
   }
 
   return {
@@ -154,9 +217,6 @@ export function createFirebaseDataAccess(
       userListeners.add(listener);
       let stop = () => {};
       try {
-        // Unlike onAuthStateChanged, it also reports a name that is saved in
-        // another tab. The first report can wait for the check of a saved
-        // session, which the SDK limits in time.
         stop = onIdTokenChanged(connectAuth(), (user) => {
           if (!isRegistering) listener(toUser(user));
         });
@@ -170,47 +230,14 @@ export function createFirebaseDataAccess(
       };
     },
 
-    // The SDK limits the time of every request.
-    async register({ name, email, password }) {
-      const auth = connectAuth();
-      // The SDK reports the new user before the name is saved.
-      isRegistering = true;
-      try {
-        const { user } = await openNewAccount(auth, { email, password });
-        try {
-          await updateProfile(user, { displayName: name });
-          unfinishedEmails.delete(email.toLowerCase());
-        } catch (error) {
-          // Without the account the same email can be registered again.
-          await deleteUser(user).catch(() => {
-            unfinishedEmails.add(email.toLowerCase());
-            return signOut(auth);
-          });
-          throw error;
-        }
-      } finally {
-        isRegistering = false;
-        const user = toUser(auth.currentUser);
-        userListeners.forEach((listener) => listener(user));
-      }
-    },
+    register: (registration) =>
+      afterEarlierAuthRequests(() => createAccount(registration)),
 
-    async logIn({ email, password }) {
-      try {
-        await signInWithEmailAndPassword(connectAuth(), email, password);
-      } catch (error) {
-        throw hasCode(error, WRONG_CREDENTIALS_CODES)
-          ? new WrongCredentialsError()
-          : error;
-      }
-    },
+    logIn: (credentials) => afterEarlierAuthRequests(() => signIn(credentials)),
 
-    async logOut() {
-      await signOut(connectAuth());
-    },
+    logOut: () => afterEarlierAuthRequests(() => signOut(connectAuth())),
 
     observeFavorites(userId, listener, onError) {
-      // The SDK waits for a connection without a time limit.
       const timer = setTimeout(
         () => onError(new TimeoutError("The favorites did not load in time")),
         timeoutMs,
@@ -254,67 +281,29 @@ export function createFirebaseDataAccess(
       try {
         await rejectAfter(timeoutMs, write.finished);
       } finally {
-        // The SDK cannot cancel a write. Without a choice it is undone.
         if (write.choice === choice) write.choice = undefined;
       }
     },
 
-    // Uses the REST API, because the SDK would keep a write without a time
-    // limit, and send it after the user was told that it failed. A retry of the
-    // same appointment has the same ID, and the rules never let it replace a
-    // saved record, so there is no duplicate.
-    async createAppointment(appointment) {
+    createAppointment(appointment) {
       const content = JSON.stringify(appointment);
-      const earlierId = unansweredAppointments.get(content);
-      // Only creates an ID, without a write.
-      const id = earlierId ?? push(ref(connect(), "appointments")).key!;
-      const url = new URL(settings.databaseURL!);
-      url.pathname = `/appointments/${id}.json`;
-      // Nothing is sent, so the result is clear.
-      if (!navigator.onLine) throw new Error("The browser is offline");
-
-      let response: Response;
-      try {
-        response = await fetch(url, {
-          method: "PUT",
-          body: JSON.stringify({
-            ...appointment,
-            createdAt: { ".sv": "timestamp" },
-          }),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-      } catch (error) {
-        unansweredAppointments.set(content, id);
-        throw error;
-      }
-      // Nobody can read the record. When a repeated ID is denied, the most
-      // likely reason is that the earlier request was saved. This also confirms
-      // wrongly when the rules deny every write, for example when they are not
-      // published.
-      const wasSavedEarlier =
-        earlierId !== undefined && response.status === 401;
-      if (response.ok || wasSavedEarlier) {
-        unansweredAppointments.delete(content);
-        return;
-      }
-      if (response.status >= 500) unansweredAppointments.set(content, id);
-      throw new Error(`The database answered with status ${response.status}`);
+      const running = runningAppointments.get(content);
+      if (running) return running;
+      const request = sendAppointment(appointment, content).finally(() =>
+        runningAppointments.delete(content),
+      );
+      runningAppointments.set(content, request);
+      return request;
     },
   };
 }
 
-/**
- * Writes the choice. When its time is over, a write that has not reached the
- * database is given up, and a late one is undone, but only while the database
- * still has the value that this page wrote.
- */
 function startFavoriteWrite(
   favorite: DatabaseReference,
   choice: FavoriteWrite["choice"],
   onFinish: () => void,
 ) {
   const write: FavoriteWrite = { choice, finished: Promise.resolve() };
-  // What this page wrote, and what the database had before.
   let written: { before: boolean; after: boolean } | undefined;
 
   function nextValue(stored: boolean) {
@@ -327,7 +316,6 @@ function startFavoriteWrite(
       const attempt = { before: false, after: false };
       const isCommitted = await runTransaction(
         favorite,
-        // The SDK calls it again when the database has another value.
         (value: unknown) => {
           attempt.before = value === true;
           const after = nextValue(attempt.before);
@@ -335,13 +323,10 @@ function startFavoriteWrite(
           attempt.after = after;
           return after || null;
         },
-        // Observers must not see a write that can still be given up.
         { applyLocally: false },
       ).then(
         ({ committed }) => committed,
         (error: unknown) => {
-          // The connection was lost before the answer, so the result is not
-          // known. The next attempt waits for a new connection.
           if (error instanceof Error && error.message === "disconnect") {
             return undefined;
           }
@@ -375,21 +360,16 @@ function hasCode(error: unknown, codes: string[]) {
 }
 
 function toUser(user: FirebaseUser | null): User | null {
-  // The name is missing when the page was closed during registration.
   return (
     user && { id: user.uid, name: user.displayName || user.email || "User" }
   );
 }
 
-// The database sorts only in ascending order, so a descending page is read
-// from the end of the range. The cursor replaces the price limit on its side,
-// because a query accepts one start and one end.
 function toConstraints({ filter, limit, after }: NanniesPageQuery) {
   const { orderBy, descending, above, below } = nanniesFilters[filter];
   let start: Bound | undefined = above === undefined ? undefined : [above];
   let end: Bound | undefined = below === undefined ? undefined : [below];
   if (after) {
-    // An order by key accepts the key alone.
     const cursor: Bound =
       orderBy === "id" ? [after.id] : [after.value, after.id];
     if (descending) end = cursor;
@@ -407,7 +387,6 @@ function toConstraints({ filter, limit, after }: NanniesPageQuery) {
   return constraints;
 }
 
-// The SDK queues requests without a time limit while there is no connection.
 function rejectAfter<T>(timeoutMs: number, request: Promise<T>) {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_resolve, reject) => {

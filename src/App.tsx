@@ -12,7 +12,6 @@ import { FavoritesPage } from "./pages/FavoritesPage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
 
 export function App() {
-  // The only observer, so that the header and the routes always agree.
   const user = useCurrentUser();
   const favorites = useFavoritesOf(user);
 

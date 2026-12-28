@@ -6,10 +6,11 @@ import {
   useDataAccess,
   type Registration,
 } from "../data/dataAccess.ts";
-import { AuthForm } from "./AuthForm.tsx";
+import { RequestForm } from "./RequestForm.tsx";
 import { emailRule } from "./emailRule.ts";
 import { FormField } from "./FormField.tsx";
 import { nameRule } from "./nameRule.ts";
+import { useFormSubmit } from "./useFormSubmit.ts";
 
 const PASSWORD_MESSAGE = "Enter a password of at least 6 characters.";
 const EMAIL_IN_USE_MESSAGE =
@@ -35,27 +36,19 @@ export function RegistrationForm({ onSuccess }: { onSuccess: () => void }) {
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  async function submit(registration: Registration) {
-    try {
-      await dataAccess.register(registration);
-    } catch (error) {
-      if (error instanceof EmailInUseError) {
-        setError(
-          "email",
-          { message: EMAIL_IN_USE_MESSAGE },
-          { shouldFocus: true },
-        );
-      } else {
-        console.error(error);
-        setError("root", { message: FAILURE_MESSAGE });
-      }
-      return;
-    }
-    onSuccess();
-  }
+  const submit = useFormSubmit<Registration>({
+    request: dataAccess.register,
+    setError,
+    failureMessage: FAILURE_MESSAGE,
+    toKnownError: (error) =>
+      error instanceof EmailInUseError
+        ? { field: "email", message: EMAIL_IN_USE_MESSAGE }
+        : undefined,
+    onSuccess,
+  });
 
   return (
-    <AuthForm
+    <RequestForm
       submitLabel="Sign Up"
       isSubmitting={isSubmitting}
       error={errors.root?.message}
@@ -81,6 +74,6 @@ export function RegistrationForm({ onSuccess }: { onSuccess: () => void }) {
         error={errors.password?.message}
         {...register("password")}
       />
-    </AuthForm>
+    </RequestForm>
   );
 }

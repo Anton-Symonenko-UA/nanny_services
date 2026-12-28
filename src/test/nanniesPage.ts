@@ -49,7 +49,6 @@ export async function choose(user: UserEvent, option: string) {
   await user.click(screen.getByRole("option", { name: option }));
 }
 
-/** Expects all the nannies of the seed in the list. */
 export async function loadAllPages(user: UserEvent) {
   let names = await findCardNames();
   for (;;) {
@@ -77,7 +76,6 @@ const lowestRatingFirst =
 const byId =
   "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28";
 
-/** The seed in the order of every option that finds nannies in it. */
 export const seedOrders = [
   ["A to Z", byName],
   ["Z to A", byName.split(" ").reverse().join(" ")],

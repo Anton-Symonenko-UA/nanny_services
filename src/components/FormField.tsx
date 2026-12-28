@@ -4,9 +4,7 @@ import { FormFrame } from "./FormFrame.tsx";
 import { EyeIcon } from "./icons.tsx";
 
 interface FormFieldProps extends ComponentProps<"input"> {
-  /** The design shows it only as a placeholder. */
   label: string;
-  /** Replaces the label in the empty field, for example with a format. */
   placeholder?: string;
   error: string | undefined;
 }

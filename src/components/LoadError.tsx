@@ -1,7 +1,6 @@
 import styles from "./NannyList.module.css";
 
 interface LoadErrorProps {
-  /** What did not load. */
   subject: string;
   onRetry: () => void;
 }

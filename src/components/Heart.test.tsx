@@ -23,7 +23,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -150,7 +149,6 @@ test("changes at once, and returns with a message when the write is rejected", a
   expect(heartState(heart)).toBe("not saved");
   expect(await screen.findByText(WRITE_ERROR)).toBeDefined();
 
-  // Removing a saved nanny can fail too.
   await userEvent.click(heart);
   await writes[1]!.accept();
   act(() => toast.remove());
@@ -228,7 +226,6 @@ test("a switch of the user never shows the favorites of the previous one", async
 
   act(() => setUser({ id: "b", name: "B" }));
   expect(heartState(heart)).toBe("inactive");
-  // A late report of the first user.
   act(() => listeners.get("a")!(new Set(["nanny-01"])));
   expect(heartState(heart)).toBe("inactive");
 

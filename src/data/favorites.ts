@@ -6,14 +6,11 @@ const NO_FAVORITES: ReadonlySet<string> = new Set();
 
 export interface FavoritesState {
   status: "guest" | LoadStatus;
-  /** Includes the changes that are not saved yet. Empty unless loaded. */
   nannyIds: ReadonlySet<string>;
 }
 
 export interface Favorites extends FavoritesState {
-  /** Adds or removes a nanny, or explains to the user why it cannot. */
   toggle: (nannyId: string) => void;
-  /** Loads the favorites again after a failure. */
   retry: () => void;
 }
 
@@ -45,7 +42,6 @@ interface Handlers {
   onWriteError: (error: unknown) => void;
 }
 
-/** Follows the favorites of one user until it is closed. */
 export function openFavorites(
   dataAccess: DataAccess,
   userId: string,
@@ -53,7 +49,6 @@ export function openFavorites(
 ) {
   let status: LoadStatus = "loading";
   let stored = NO_FAVORITES;
-  // The latest choices for the nannies whose write is running.
   const choices = new Map<string, boolean>();
   let isClosed = false;
   let stop = () => {};
@@ -87,7 +82,6 @@ export function openFavorites(
     );
   }
 
-  // One write at a time for a nanny, so that the last click always wins.
   async function write(nannyId: string) {
     let choice: boolean;
     let hasFailed = false;
@@ -103,8 +97,6 @@ export function openFavorites(
       if (isClosed) return;
     } while (!hasFailed && isSaved(nannyId) !== choice);
 
-    // After a failure the heart returns to the stored state. When another
-    // click asked for that state, the user has nothing to learn.
     const isWanted = isSaved(nannyId) === choice;
     choices.delete(nannyId);
     report();

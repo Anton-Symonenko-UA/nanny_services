@@ -6,11 +6,12 @@ import { createDataAccessWithAccount } from "../test/account.ts";
 import { messageOf } from "../test/form.ts";
 import { header, openMenu } from "../test/header.ts";
 import { fillAndSubmitLogIn, openLogIn, submitButton } from "../test/login.ts";
+import { createDeferred } from "../test/deferred.ts";
+import { openRegistration } from "../test/registration.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -119,10 +120,33 @@ test("disables the button and sends one request while it runs", async () => {
   await userEvent.type(screen.getByLabelText("Email"), "{Enter}");
   expect(requests).toBe(1);
   await userEvent.keyboard("{Escape}");
-  expect(screen.getByRole("dialog", { name: "Log In" })).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
 
   respond();
   expect(await header().findByText("Olena Bondar")).toBeDefined();
+  expect(document.activeElement?.textContent).toBe("Olena Bondar");
+});
+
+test("a late login keeps a form opened after it, and its data", async () => {
+  const dataAccess = await createDataAccessWithAccount();
+  const answer = createDeferred();
+  renderAt("/", {
+    ...dataAccess,
+    async logIn(credentials) {
+      await answer.promise;
+      return dataAccess.logIn(credentials);
+    },
+  });
+  await openLogIn();
+  await fillAndSubmitLogIn();
+  await userEvent.keyboard("{Escape}");
+  await openRegistration();
+  await userEvent.type(screen.getByLabelText("Name"), "Olena");
+
+  answer.resolve();
+
+  expect(await header().findByText("Olena Bondar")).toBeDefined();
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Olena");
 });
 
 test("the focus returns to Log In after closing, and moves to the user name after login", async () => {
@@ -202,7 +226,6 @@ test("logs in and logs out in the burger menu", async () => {
 
   await header().findByRole("button", { name: "Log In" });
   expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
-  // Without styles both the burger and the Log In button are visible.
   expect(screen.getByRole("banner").contains(document.activeElement)).toBe(
     true,
   );

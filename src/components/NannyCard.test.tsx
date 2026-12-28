@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import type { NannyRecord } from "../data/dataAccess.ts";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { anna } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
@@ -28,7 +28,7 @@ test("shows every review instead of the button after Read more", async () => {
       .getAllByRole("listitem")
       .map((review) => review.textContent),
   ).toEqual([
-    "OOlga K.Rating: 5Anna is wonderful!",
+    "OOlga K.Rating: 5.0Anna is wonderful!",
     "PPetr S.Rating: 4.5She's great.",
   ]);
   expect(within(card).queryByRole("button", { name: "Read more" })).toBeNull();

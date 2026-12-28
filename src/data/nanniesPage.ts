@@ -6,13 +6,8 @@ import type {
 } from "./dataAccess.ts";
 import { nanniesFilters, type NanniesFilter } from "./nanniesFilters.ts";
 
-/** "Load more" shows this many nannies more. */
 export const PAGE_SIZE = 3;
 
-/**
- * Finds the nannies of a filter after the cursor, in the order of the filter,
- * like a database query of the catalog.
- */
 export function queryNannies(
   nannies: Nanny[],
   filter: NanniesFilter,
@@ -32,7 +27,6 @@ export function queryNannies(
     .map(({ nanny }) => nanny);
 }
 
-/** Expects one nanny more than the limit when the list has a next page. */
 export function toNanniesPage(
   found: Nanny[],
   { filter, limit }: NanniesPageQuery,

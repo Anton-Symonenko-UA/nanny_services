@@ -24,7 +24,6 @@ const EMPTY = /^You have no favorites yet/;
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Toasts live outside of React.
   toast.remove();
 });
 
@@ -60,7 +59,6 @@ function loadMoreButton() {
   return screen.queryByRole("button", { name: "Load more" });
 }
 
-// In this order by name: 25, 15, 01, 02, 28.
 const five = ["nanny-01", "nanny-02", "nanny-15", "nanny-25", "nanny-28"];
 
 test("shows three nannies at first, loads more without a query, and starts again after a change of option", async () => {
@@ -181,7 +179,6 @@ test("a rejected removal brings the card and the button back", async () => {
 
   expect(cardNames()).toEqual(namesOf("25 15 01"));
   expect(loadMoreButton()).not.toBeNull();
-  // The card with the focus is not among the first three any more.
   expectFocusOnCard("Anna Shevchenko");
 });
 

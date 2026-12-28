@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import seed from "../../database/nannies.json";
-import { createInMemoryDataAccess } from "../data/inMemoryDataAccess.ts";
+import { createInMemoryDataAccess } from "../test/inMemoryDataAccess.ts";
 import { anna, findCardNames } from "../test/nanniesPage.ts";
 import { renderAt } from "../test/renderAt.tsx";
 
@@ -215,7 +215,6 @@ test("shows every nanny once and hides the button at the end", async () => {
 
 test("hides the button when the last page is full", async () => {
   const user = userEvent.setup();
-  // Equal names, so that only the IDs separate the pages.
   const nannies = Object.fromEntries(
     [1, 2, 3, 4, 5, 6].map((number) => [
       `nanny-0${number}`,

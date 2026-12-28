@@ -4,6 +4,7 @@
   --color-page: #f3f3f3;
   --color-text: #11101c;
   --color-text-muted: rgb(17 16 28 / 50%);
+  --color-text-option: rgb(17 16 28 / 30%);
   --color-border-on-primary: rgb(251 251 251 / 40%);
   --color-photo-overlay: rgb(18 20 23 / 60%);
   --color-backdrop: rgb(11 11 11 / 60%);
@@ -36,7 +37,10 @@
     100% - 2 * (var(--page-gutter) + var(--hero-padding))
   );
 
+  --radius-icon: 10px;
+  --radius-field: 12px;
   --radius-sm: 13px;
+  --radius-photo: 15px;
   --radius-md: 20px;
   --radius-card: 24px;
   --radius-lg: 30px;

@@ -11,10 +11,8 @@ export async function removeFromKeyboard(name: string) {
   await userEvent.keyboard("{Enter}");
 }
 
-/** What a screen reader announces after the name of the heart. */
 export function heartState(heart: HTMLElement) {
   if (heart.getAttribute("aria-disabled") === "true") {
-    // The unknown state must not look like "not saved".
     return heart.hasAttribute("aria-pressed") ? "contradictory" : "inactive";
   }
   return heart.getAttribute("aria-pressed") === "true" ? "saved" : "not saved";
@@ -22,12 +20,10 @@ export function heartState(heart: HTMLElement) {
 
 interface Write {
   isFavorite: boolean;
-  /** Lets the write reach the stored favorites. */
   accept: () => Promise<void>;
   reject: () => Promise<void>;
 }
 
-/** Holds every write until the test answers it. */
 export function holdWrites(dataAccess: DataAccess) {
   const writes: Write[] = [];
   const held: DataAccess = {
